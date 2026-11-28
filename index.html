@@ -24,14 +24,18 @@
 
     <nav class="top-nav" id="top-nav">
       <button class="px-btn nav-btn active" data-view="home">🏠 หน้าหลัก</button>
-      <button class="px-btn nav-btn" data-view="tutorial">1. ฝึกสอน</button>
-      <button class="px-btn nav-btn" data-view="challenge">2. ทดสอบจับเวลา</button>
-      <button class="px-btn nav-btn" data-view="missions">3. ภารกิจจัดสเปก</button>
-      <button class="px-btn nav-btn" data-view="troubleshoot">4. ศูนย์ซ่อม & BIOS</button>
-      <button class="px-btn nav-btn" data-view="learn">5. คลังความรู้ & ควิซ</button>
+      <button class="px-btn nav-btn" data-view="lessons">📖 บทเรียน 10 บท</button>
+      <button class="px-btn nav-btn" data-view="worksheets">📝 ใบงาน</button>
+      <button class="px-btn nav-btn" data-view="tutorial">🔧 1. ฝึกสอน</button>
+      <button class="px-btn nav-btn" data-view="challenge">⏱️ 2. ทดสอบ</button>
+      <button class="px-btn nav-btn" data-view="missions">💼 3. จัดสเปก</button>
+      <button class="px-btn nav-btn" data-view="troubleshoot">🩺 4. ศูนย์ซ่อม</button>
+      <button class="px-btn nav-btn" data-view="learn">📚 5. สารานุกรม</button>
+      <button class="px-btn nav-btn" data-view="admin" id="nav-admin-btn">🛠️ โหมดครู</button>
     </nav>
 
     <div class="top-controls">
+      <button class="px-btn px-btn-primary icon-btn" id="btn-portal-switch" title="สลับโหมดผู้ใช้งาน / ล็อกอิน">🎮 โหมดเดโม่</button>
       <select id="select-difficulty" class="px-select" title="เลือกระดับความยาก">
         <option value="easy">🟢 ง่าย</option>
         <option value="normal" selected>🟡 ปานกลาง</option>
@@ -43,6 +47,12 @@
       <button class="px-btn icon-btn" id="btn-crt" title="เปิด/ปิดเอฟเฟกต์จอสแกนไลน์">✨ Effect</button>
     </div>
   </header>
+
+  <!-- Demo Mode Warning Banner -->
+  <div id="demo-banner" class="demo-banner">
+    <span>🎮 <strong>DEMO MODE (โหมดทดลองเล่น)</strong> — คุณสามารถทดลองใช้งานได้ทุกเมนู แต่คะแนน ควิซ และใบงาน <u>จะไม่ถูกบันทึกลงฐานข้อมูล</u></span>
+    <button class="px-btn px-btn-xs px-btn-gold" id="btn-demo-to-login">🔑 ล็อกอินด้วยรหัสนักศึกษา / โหมดครู</button>
+  </div>
 
   <!-- Main App Viewport -->
   <main id="app-main" class="app-main">
@@ -59,8 +69,9 @@
             ทดสอบบูตหน้าจอ BIOS วินิจฉัยอาการเสีย และทำแบบทดสอบวัดผล!
           </p>
           <div class="hero-actions">
-            <button class="px-btn px-btn-primary px-btn-lg" data-goto="tutorial">▶ เริ่มเรียนโหมดฝึกสอน (โหมด 1)</button>
-            <button class="px-btn px-btn-gold px-btn-lg" data-goto="missions">💼 ลุยภารกิจจัดสเปก (โหมด 3)</button>
+            <button class="px-btn px-btn-primary px-btn-lg" data-goto="lessons">📖 เข้าสู่บทเรียน 10 บท & สไลด์สอน</button>
+            <button class="px-btn px-btn-success px-btn-lg" data-goto="worksheets">📝 ทำใบงานปฏิบัติการ (10 ใบงาน)</button>
+            <button class="px-btn px-btn-gold px-btn-lg" data-goto="tutorial">🔧 ทดลองประกอบคอม (12 ขั้นตอน)</button>
           </div>
         </div>
         <div class="hero-right">
@@ -377,6 +388,53 @@
       </div>
     </section>
 
+    <!-- ==================== VIEW: 10-CHAPTER LESSONS & PRESENTER HUB ==================== -->
+    <section id="view-lessons" class="view">
+      <div class="section-banner px-box">
+        <div>
+          <span class="badge-pill">📖 TEXTBOOK CURRICULUM • 10 CHAPTERS & CLASSROOM PRESENTER</span>
+          <h2>บทเรียน 10 บท (สไลด์นำเสนอสอนหน้าชั้น + ควิซประจำบท)</h2>
+          <p>เนื้อหาครบตามสารบัญรายวิชา พร้อมโหมดนำเสนอสไลด์เต็มจอ เฉลยคำถามท้ายบท และแบบทดสอบก่อนเรียน-หลังเรียน</p>
+        </div>
+        <div class="prepost-bar">
+          <button class="px-btn px-btn-primary" id="btn-start-pretest">📋 แบบทดสอบก่อนเรียน (Pre-Test) • <span id="lms-pre-status">ยังไม่ได้ทำ</span></button>
+          <button class="px-btn px-btn-gold" id="btn-start-posttest">🏆 แบบทดสอบหลังเรียน (Post-Test) • <span id="lms-post-status">ยังไม่ได้ทำ</span></button>
+        </div>
+      </div>
+      <div id="lms-chapters-grid" class="chapters-grid"></div>
+    </section>
+
+    <!-- ==================== VIEW: 10 DIGITAL LAB WORKSHEETS ==================== -->
+    <section id="view-worksheets" class="view">
+      <div class="section-banner px-box">
+        <div>
+          <span class="badge-pill">📝 INTERACTIVE DIGITAL WORKSHEETS • 10 LAB SHEETS</span>
+          <h2>ใบงานและกิจกรรมการเรียนรู้ประจำบท (ใบงานที่ 1–10)</h2>
+          <p>ทำใบงานออนไลน์ ส่งเข้าฐานข้อมูลให้ครูตรวจให้คะแนน หรือสั่งพิมพ์เป็น PDF ขนาด A4 เก็บลงแฟ้มสะสมงานได้ทันที</p>
+        </div>
+      </div>
+      <div id="lms-worksheets-grid" class="troubleshoot-grid"></div>
+    </section>
+
+    <!-- ==================== VIEW: TEACHER ADMIN BACKOFFICE ==================== -->
+    <section id="view-admin" class="view">
+      <div class="section-banner px-box">
+        <div>
+          <span class="badge-pill">🛠️ TEACHER ADMIN BACKOFFICE • วิทยาลัยเทคนิคจันทบุรี</span>
+          <h2>ระบบจัดการหลังบ้านสำหรับครูผู้สอน (Prof.Watcharapong)</h2>
+          <p>จัดการรายชื่อนักศึกษา เปิด-ปิดบทเรียนและข้อสอบ ตรวจให้คะแนนใบงาน แก้ไขคลังข้อสอบ และเชื่อมต่อฐานข้อมูล Firebase</p>
+        </div>
+        <div class="learn-tabs" style="flex-wrap:wrap;">
+          <button class="px-btn px-btn-primary admin-tab-btn active" data-atab="roster">👥 นักศึกษา & คะแนน</button>
+          <button class="px-btn admin-tab-btn" data-atab="course">🔓 ควบคุมบทเรียน</button>
+          <button class="px-btn admin-tab-btn" data-atab="grading">📝 ตรวจใบงาน</button>
+          <button class="px-btn admin-tab-btn" data-atab="quizbank">📚 คลังข้อสอบ</button>
+          <button class="px-btn admin-tab-btn" data-atab="cloud">☁️ Firebase Cloud</button>
+        </div>
+      </div>
+      <div id="admin-body"></div>
+    </section>
+
   </main>
 
   <!-- Footer Credit -->
@@ -461,15 +519,173 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: LOGIN / DEMO / ADMIN PORTAL ==================== -->
+  <div id="portal-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="portal-window px-box">
+      <div class="report-head">
+        <div>
+          <span class="badge-pill">🎓 PC BUILDER ACADEMY • วิทยาลัยเทคนิคจันทบุรี</span>
+          <h2>เลือกโหมดการเข้าใช้งานระบบ</h2>
+        </div>
+        <button class="px-btn px-btn-sm" id="btn-portal-close">✖ ปิด</button>
+      </div>
+
+      <div class="portal-tabs">
+        <button class="px-btn px-btn-primary portal-tab active" data-ptab="student">👨‍🎓 นักศึกษาล็อกอิน (รหัสนักศึกษา)</button>
+        <button class="px-btn portal-tab" data-ptab="demo">🎮 โหมดเดโม่ (ทดลองเล่น)</button>
+        <button class="px-btn portal-tab" data-ptab="admin">🛠️ โหมดครู / แอดมิน</button>
+      </div>
+
+      <!-- Tab: Student Login -->
+      <div id="ptab-student" class="ptab-panel active px-inset">
+        <p style="font-size:13.5px;color:var(--text-dim);margin-bottom:10px;">
+          เข้าสู่ระบบด้วย <strong>รหัสนักศึกษา</strong> เพื่อบันทึกคะแนนควิซ 10 บท ใบงาน และสถิติการประกอบคอมพิวเตอร์ลงฐานข้อมูลจริง
+        </p>
+        <div class="portal-form">
+          <label class="form-field">
+            <span>รหัสนักศึกษา (ตัวอย่างทดสอบ: 67209010001)</span>
+            <input type="text" id="login-std-id" class="px-input" placeholder="กรอกรหัสนักศึกษา..." />
+          </label>
+          <label class="form-field">
+            <span>รหัสผ่าน / PIN (ตัวอย่างทดสอบ: 1234)</span>
+            <input type="password" id="login-std-pin" class="px-input" placeholder="กรอกรหัส PIN 4 หลัก..." />
+          </label>
+          <div id="register-extra-fields" class="hidden" style="display:flex;flex-direction:column;gap:8px;padding:10px;border:1px dashed var(--cyan);border-radius:8px;">
+            <span class="accent-cyan" style="font-size:12.5px;font-weight:700;">✨ ลงทะเบียนนักศึกษาใหม่ครั้งแรก</span>
+            <input type="text" id="login-std-name" class="px-input" placeholder="ชื่อ-นามสกุล (เช่น นายรักเรียน ขยันยิ่ง)" />
+            <select id="login-std-class" class="px-select"></select>
+          </div>
+          <button class="px-btn px-btn-success px-btn-lg full-width" id="btn-do-student-login">✅ เข้าสู่ระบบนักศึกษา (บันทึกฐานข้อมูล)</button>
+        </div>
+      </div>
+
+      <!-- Tab: Demo Mode -->
+      <div id="ptab-demo" class="ptab-panel px-inset">
+        <div class="demo-inline-warn" style="margin-bottom:12px;">
+          🎮 <strong>โหมดเดโม่สำหรับทดลองเล่น / ทดลองสอน</strong><br/>
+          สามารถทดลองเปิดสไลด์ 10 บท ทดลองประกอบคอมพิวเตอร์ ทำควิซ และลองใบงานได้ครบทุกฟีเจอร์ แต่<strong>จะไม่บันทึกข้อมูลลงฐานข้อมูล</strong> และข้อมูลจะถูกรีเซ็ตเมื่อปิดหน้าเว็บ
+        </div>
+        <button class="px-btn px-btn-gold px-btn-lg full-width" id="btn-do-demo-enter">🚀 เข้าสู่โหมดเดโม่ทันที (ไม่บันทึกข้อมูล)</button>
+      </div>
+
+      <!-- Tab: Teacher Admin Login -->
+      <div id="ptab-admin" class="ptab-panel px-inset">
+        <p style="font-size:13.5px;color:var(--text-dim);margin-bottom:10px;">
+          สำหรับ <strong>ครูผู้สอน / แอดมิน</strong> เพื่อเปิด-ปิดบทเรียน จัดการรายชื่อนักศึกษา ตรวจใบงาน แก้ไขข้อสอบ และส่งออกคะแนนทั้งห้อง
+        </p>
+        <div class="portal-form">
+          <label class="form-field">
+            <span>รหัสผ่านครู / Admin PIN (ค่าเริ่มต้น: 1234 — เปลี่ยนได้ในหน้าแอดมิน)</span>
+            <input type="password" id="login-admin-pin" class="px-input" placeholder="กรอกรหัสผ่านครูผู้สอน..." />
+          </label>
+          <button class="px-btn px-btn-primary px-btn-lg full-width" id="btn-do-admin-login">🛠️ เข้าสู่ระบบหลังบ้านครูผู้สอน</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CLASSROOM PRESENTER SLIDE DECK ==================== -->
+  <div id="presenter-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div id="presenter-window" class="presenter-window px-box">
+      <div class="pres-topbar">
+        <div>
+          <span id="pres-chapter-tag" class="badge-pill">บทเรียนที่ 1</span>
+          <span id="pres-slide-counter" style="font-size:13px;color:var(--text-dim);margin-left:8px;">สไลด์ 1 / 4</span>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="px-btn px-btn-sm px-btn-success" id="btn-pres-demo">🔧 สาธิตปฏิบัติการจริง</button>
+          <button class="px-btn px-btn-sm px-btn-gold" id="btn-pres-quiz">✅ ทำควิซบทนี้</button>
+          <button class="px-btn px-btn-sm" id="btn-pres-fullscreen">⛶ เต็มจอ</button>
+          <button class="px-btn px-btn-sm px-btn-danger" id="btn-pres-close">✖ ปิด</button>
+        </div>
+      </div>
+
+      <div class="pres-stage px-inset">
+        <div class="pres-visual">
+          <canvas id="pres-sprite" width="180" height="180" class="hd-canvas pres-sprite"></canvas>
+          <div id="pres-callout" class="pres-callout"></div>
+        </div>
+        <div class="pres-content">
+          <h2 id="pres-title" class="pres-title"></h2>
+          <p id="pres-subtitle" class="pres-subtitle"></p>
+          <ul id="pres-bullets" class="pres-bullets"></ul>
+          <div class="pres-qa px-box">
+            <div id="pres-q-text" class="pres-q-text"></div>
+            <div id="pres-a-text" class="pres-a-text hidden"></div>
+            <button class="px-btn px-btn-sm px-btn-gold" id="btn-pres-reveal" style="margin-top:8px;">👁️ แสดงเฉลยคำตอบ</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="pres-footer">
+        <button class="px-btn" id="btn-pres-prev">⬅ สไลด์ก่อนหน้า</button>
+        <span style="font-size:12px;color:var(--text-dim);">ใช้ปุ่มลูกศร ⬅ / ➡ บนคีย์บอร์ดเพื่อเลื่อนสไลด์ • กด ESC เพื่อออก</span>
+        <button class="px-btn px-btn-primary" id="btn-pres-next">สไลด์ถัดไป ➡</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: CHAPTER / PRE / POST QUIZ ==================== -->
+  <div id="lms-quiz-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="report-window px-box" style="width:min(760px,96vw);">
+      <div class="report-head">
+        <div>
+          <span class="badge-pill">✅ CHAPTER ASSESSMENT</span>
+          <h2 id="lms-quiz-title">แบบทดสอบประจำบท</h2>
+        </div>
+        <button class="px-btn px-btn-sm" id="btn-lms-quiz-close">✖ ปิด</button>
+      </div>
+      <div id="lms-quiz-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DIGITAL LAB WORKSHEET ==================== -->
+  <div id="worksheet-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="report-window px-box ws-print-target" style="width:min(820px,96vw);">
+      <div class="report-head">
+        <div>
+          <span id="ws-modal-badge" class="badge-pill">ใบงานที่ 1</span>
+          <h2 id="ws-modal-title">ชื่อใบงาน</h2>
+          <p id="ws-modal-obj" style="font-size:13px;color:var(--text-dim);"></p>
+          <p id="ws-modal-student" style="font-size:13px;color:var(--cyan);margin-top:4px;"></p>
+        </div>
+        <button class="px-btn px-btn-sm" id="btn-ws-close">✖ ปิด</button>
+      </div>
+
+      <div id="ws-demo-notice" class="demo-inline-warn hidden">
+        ⚠️ คุณกำลังอยู่ใน <strong>โหมดเดโม่</strong> — สามารถทดลองกรอกและตรวจข้อเลือกตอบได้ แต่คำตอบจะไม่ถูกส่งเข้าฐานข้อมูลครู
+      </div>
+      <div id="ws-teacher-feedback" class="info-tip hidden"></div>
+      <div id="ws-fields-container" class="ws-fields-list"></div>
+
+      <div class="report-actions">
+        <button class="px-btn px-btn-success" id="btn-ws-submit">📤 ส่งใบงานเข้าฐานข้อมูล</button>
+        <button class="px-btn" id="btn-ws-print">🖨️ พิมพ์ใบงาน (A4 / PDF)</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Toast Notification Area -->
   <div id="toast-container" class="toast-container"></div>
+
+  <!-- Optional Firebase Compat SDK (Graceful fallback to Local Classroom DB when offline or unconfigured) -->
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
   <!-- Scripts (Classic order for zero-CORS file:// compatibility) -->
   <script defer src="js/sound.js"></script>
   <script defer src="js/data.js"></script>
+  <script defer src="js/curriculum.js"></script>
+  <script defer src="js/db.js"></script>
   <script defer src="js/pixelArt.js"></script>
   <script defer src="js/workbench.js"></script>
   <script defer src="js/modes.js"></script>
+  <script defer src="js/lms.js"></script>
+  <script defer src="js/admin.js"></script>
   <script defer src="js/app.js"></script>
 </body>
 </html>
