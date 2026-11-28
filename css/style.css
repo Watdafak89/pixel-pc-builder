@@ -1591,73 +1591,87 @@ body.crt-on .crt-overlay {
 }
 
 /* ==================== LESSON READER & RICH LAB WORKSHEET ==================== */
+.reader-window-lg {
+  width: min(1240px, 96vw) !important;
+  max-height: 94vh !important;
+  padding: 24px 28px !important;
+}
+
+.ws-window-lg {
+  width: min(1140px, 96vw) !important;
+  max-height: 94vh !important;
+  padding: 24px 28px !important;
+}
+
 .reader-body {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  max-height: 62vh;
+  gap: 18px;
+  max-height: 74vh;
   overflow-y: auto;
-  padding-right: 4px;
+  padding-right: 8px;
 }
 
 .reader-section {
-  padding: 14px 16px;
-  border-radius: 12px;
-  border: 1px solid rgba(148, 163, 184, 0.22);
-  background: rgba(15, 23, 42, 0.55);
+  padding: 20px 24px;
+  border-radius: 14px;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  background: rgba(15, 23, 42, 0.62);
 }
 
 .reader-section h3 {
-  font-size: 16px;
+  font-size: 20px;
   color: var(--cyan);
-  margin-bottom: 4px;
+  margin-bottom: 6px;
 }
 
 .reader-sub {
-  font-size: 12.5px;
+  font-size: 14.5px;
   color: var(--text-dim);
-  margin-bottom: 10px;
+  margin-bottom: 12px;
 }
 
 .reader-bullets {
-  margin: 0 0 10px 18px;
+  margin: 0 0 14px 22px;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  font-size: 13.5px;
-  line-height: 1.55;
+  gap: 8px;
+  font-size: 16px;
+  line-height: 1.72;
 }
 
 .reader-callout {
-  padding: 10px 12px;
-  border-radius: 8px;
-  background: rgba(56, 189, 248, 0.1);
-  border-left: 3px solid var(--cyan);
-  font-size: 13px;
-  margin-bottom: 8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(56, 189, 248, 0.12);
+  border-left: 4px solid var(--cyan);
+  font-size: 15px;
+  line-height: 1.6;
+  margin-bottom: 10px;
 }
 
 .reader-qa {
-  padding: 9px 12px;
-  border-radius: 8px;
-  background: rgba(250, 204, 21, 0.08);
-  border: 1px dashed rgba(250, 204, 21, 0.35);
-  font-size: 12.8px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: rgba(250, 204, 21, 0.09);
+  border: 1px dashed rgba(250, 204, 21, 0.4);
+  font-size: 14.8px;
+  line-height: 1.6;
 }
 
 .reader-glossary {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 10px;
+  margin-top: 10px;
 }
 
 .reader-gloss-tag {
-  padding: 5px 10px;
+  padding: 7px 14px;
   border-radius: 999px;
-  font-size: 12.5px;
-  background: rgba(99, 102, 241, 0.18);
-  border: 1px solid rgba(129, 140, 248, 0.35);
+  font-size: 14px;
+  background: rgba(99, 102, 241, 0.2);
+  border: 1px solid rgba(129, 140, 248, 0.38);
   color: var(--text);
 }
 
