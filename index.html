@@ -3,10 +3,10 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PIXEL PC BUILDER ACADEMY — เกมสื่อการสอนการประกอบคอมพิวเตอร์</title>
+  <title>PC BUILDER ACADEMY — เกมสื่อการสอนการประกอบคอมพิวเตอร์</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
 </head>
 <body>
@@ -15,10 +15,10 @@
   <!-- Top Navigation Bar -->
   <header class="top-bar">
     <div class="brand" id="btn-home-logo" title="กลับหน้าหลัก">
-      <canvas id="logo-sprite" width="32" height="32" class="pixel-canvas logo-icon"></canvas>
+      <canvas id="logo-sprite" width="64" height="64" class="hd-canvas logo-icon"></canvas>
       <div class="brand-text">
-        <span class="brand-title">PIXEL PC BUILDER</span>
-        <span class="brand-sub">ACADEMY • สื่อการสอนประกอบคอมพิวเตอร์</span>
+        <span class="brand-title">PC BUILDER ACADEMY</span>
+        <span class="brand-sub">สื่อการสอนการประกอบคอมพิวเตอร์ 2D Interactive</span>
       </div>
     </div>
 
@@ -39,8 +39,8 @@
       </select>
       <button class="px-btn px-btn-gold icon-btn" id="btn-open-report" title="ข้อมูลผู้เรียน & ส่งออกคะแนนครู">🎓 ส่งคะแนนครู</button>
       <button class="px-btn icon-btn" id="btn-sfx" title="เปิด/ปิดเสียงเอฟเฟกต์">🔊 SFX</button>
-      <button class="px-btn icon-btn" id="btn-bgm" title="เปิด/ปิดเพลง 8-bit">🎵 BGM</button>
-      <button class="px-btn icon-btn" id="btn-crt" title="เปิด/ปิดเอฟเฟกต์จอ Retro CRT">📺 CRT</button>
+      <button class="px-btn icon-btn" id="btn-bgm" title="เปิด/ปิดเพลงประกอบ">🎵 BGM</button>
+      <button class="px-btn icon-btn" id="btn-crt" title="เปิด/ปิดเอฟเฟกต์จอสแกนไลน์">✨ Effect</button>
     </div>
   </header>
 
@@ -51,10 +51,10 @@
     <section id="view-home" class="view active">
       <div class="hero-panel px-box">
         <div class="hero-left">
-          <div class="badge-pill">🎓 EDUCATIONAL PIXEL GAME • 5 MODES</div>
-          <h1 class="hero-title">ประกอบคอมพิวเตอร์<br /><span class="accent-cyan">แบบ PIXEL ART</span></h1>
+          <div class="badge-pill">🎓 EDUCATIONAL PC SIMULATOR • 5 MODES</div>
+          <h1 class="hero-title">เรียนรู้การประกอบคอมพิวเตอร์<br /><span class="accent-cyan">แบบ 2D INTERACTIVE</span></h1>
           <p class="hero-desc">
-            เรียนรู้การประกอบคอมพิวเตอร์ตั้งแต่พื้นฐานจนเชี่ยวชาญ ครบทุกขั้นตอนจริง
+            ฝึกทักษะการประกอบคอมพิวเตอร์ตั้งแต่พื้นฐานจนเชี่ยวชาญ ครบทุกขั้นตอนจริง
             ทั้งการเลือกสเปกเช็กความเข้ากันได้ ทาซิลิโคน เสียบสายไฟ จัดทิศทางลม Airflow
             ทดสอบบูตหน้าจอ BIOS วินิจฉัยอาการเสีย และทำแบบทดสอบวัดผล!
           </p>
@@ -65,9 +65,9 @@
         </div>
         <div class="hero-right">
           <div class="hero-showcase px-inset">
-            <canvas id="hero-pc-canvas" width="200" height="160" class="pixel-canvas hero-canvas"></canvas>
+            <canvas id="hero-pc-canvas" width="600" height="480" class="hd-canvas hero-canvas"></canvas>
             <div class="hero-status-bar">
-              <span class="led-dot green"></span> SYSTEM READY • 16-BIT WORKSHOP
+              <span class="led-dot green"></span> SYSTEM READY • HD 2D HARDWARE LAB
             </div>
           </div>
         </div>
@@ -99,7 +99,7 @@
       <div class="modes-grid">
         <article class="mode-card px-box" data-goto="tutorial">
           <div class="mode-num">MODE 01</div>
-          <div class="mode-icon-wrap"><canvas class="pixel-canvas mode-sprite" data-sprite="mb" width="48" height="48"></canvas></div>
+          <div class="mode-icon-wrap"><canvas class="hd-canvas mode-sprite" data-sprite="mb" width="96" height="96"></canvas></div>
           <h3>ฝึกสอนทีละขั้นตอน</h3>
           <p>Prof.Watcharapong พาประกอบคอมครบ 12 ขั้นตอน พร้อมคำอธิบายหน้าที่อุปกรณ์ จุดสังเกต และข้อควรระวัง</p>
           <div class="mode-tags"><span>Guided</span><span>12 Steps</span><span>มือใหม่</span></div>
@@ -107,7 +107,7 @@
 
         <article class="mode-card px-box" data-goto="challenge">
           <div class="mode-num">MODE 02</div>
-          <div class="mode-icon-wrap"><canvas class="pixel-canvas mode-sprite" data-sprite="cpu" width="48" height="48"></canvas></div>
+          <div class="mode-icon-wrap"><canvas class="hd-canvas mode-sprite" data-sprite="cpu" width="96" height="96"></canvas></div>
           <h3>ทดสอบประกอบ & จับเวลา</h3>
           <p>ประกอบเครื่องด้วยตนเองโดยไม่มีไกด์อัตโนมัติ จับเวลา นับความแม่นยำ ตรวจลำดับ และตัดเกรด S–F</p>
           <div class="mode-tags"><span>Timer</span><span>Exam</span><span>เกรด S-F</span></div>
@@ -115,7 +115,7 @@
 
         <article class="mode-card px-box" data-goto="missions">
           <div class="mode-num">MODE 03</div>
-          <div class="mode-icon-wrap"><canvas class="pixel-canvas mode-sprite" data-sprite="gpu" width="48" height="48"></canvas></div>
+          <div class="mode-icon-wrap"><canvas class="hd-canvas mode-sprite" data-sprite="gpu" width="96" height="96"></canvas></div>
           <h3>ภารกิจจัดสเปกตามงบ</h3>
           <p>8 โจทย์ลูกค้า เช็กความเข้ากันได้จริง (AM4/AM5/LGA1700, DDR4/DDR5, กำลังไฟ PSU) แล้วลงมือประกอบจริง</p>
           <div class="mode-tags"><span>Compatibility</span><span>Budget</span><span>8 Missions</span></div>
@@ -123,7 +123,7 @@
 
         <article class="mode-card px-box" data-goto="troubleshoot">
           <div class="mode-num">MODE 04</div>
-          <div class="mode-icon-wrap"><canvas class="pixel-canvas mode-sprite" data-sprite="psu" width="48" height="48"></canvas></div>
+          <div class="mode-icon-wrap"><canvas class="hd-canvas mode-sprite" data-sprite="psu" width="96" height="96"></canvas></div>
           <h3>ศูนย์ซ่อม & จำลอง BIOS</h3>
           <p>ฝึกขั้นตอนสมจริง ทาซิลิโคน เสียบสายไฟ ฟังเสียง POST Beep วินิจฉัยอาการเสีย และซ่อมเครื่อง 8 เคส</p>
           <div class="mode-tags"><span>Thermal Paste</span><span>Wiring</span><span>8 Cases</span></div>
@@ -131,7 +131,7 @@
 
         <article class="mode-card px-box" data-goto="learn">
           <div class="mode-num">MODE 05</div>
-          <div class="mode-icon-wrap"><canvas class="pixel-canvas mode-sprite" data-sprite="ram" width="48" height="48"></canvas></div>
+          <div class="mode-icon-wrap"><canvas class="hd-canvas mode-sprite" data-sprite="ram" width="96" height="96"></canvas></div>
           <h3>สารานุกรม & แบบทดสอบ</h3>
           <p>คลังความรู้ชิ้นส่วนคอมพิวเตอร์ 10 หมวด พร้อมแบบทดสอบวัดผล 20 ข้อ เฉลยละเอียด และเหรียญตรา</p>
           <div class="mode-tags"><span>Encyclopedia</span><span>20 Quiz</span><span>12 Badges</span></div>
@@ -141,7 +141,7 @@
       <!-- Badges Preview -->
       <div class="badges-section px-box">
         <div class="section-header">
-          <h3>🏆 เหรียญตราความสำเร็จ (PIXEL ACHIEVEMENTS)</h3>
+          <h3>🏆 เหรียญตราความสำเร็จ (ACHIEVEMENTS)</h3>
           <button class="px-btn px-btn-sm px-btn-danger" id="btn-reset-save">รีเซ็ตข้อมูล</button>
         </div>
         <div id="home-badges-grid" class="badges-grid"></div>
@@ -185,7 +185,7 @@
           <div id="wb-parts-list" class="parts-list"></div>
         </aside>
 
-        <!-- Center Column: Pixel PC Case Canvas -->
+        <!-- Center Column: HD PC Case Canvas -->
         <div class="wb-center">
           <div class="canvas-stage px-box">
             <div class="stage-topbar">
@@ -193,7 +193,7 @@
               <span id="stage-watt-label" class="accent-cyan">กำลังไฟระบบ: 0W / 0W</span>
             </div>
             <div class="canvas-wrap" id="wb-canvas-wrap">
-              <canvas id="wb-canvas" width="320" height="220" class="pixel-canvas wb-canvas"></canvas>
+              <canvas id="wb-canvas" width="960" height="660" class="hd-canvas wb-canvas"></canvas>
               <!-- Floating Thermal Paste Mini-Game Overlay -->
               <div id="paste-minigame" class="overlay-card px-box hidden">
                 <h4>🧪 ทาซิลิโคนระบายความร้อน (Thermal Paste)</h4>
@@ -220,7 +220,7 @@
 
           <!-- Mentor Bar -->
           <div class="mentor-bar px-box">
-            <canvas id="mentor-canvas" width="48" height="48" class="pixel-canvas mentor-avatar"></canvas>
+            <canvas id="mentor-canvas" width="128" height="128" class="hd-canvas mentor-avatar"></canvas>
             <div class="mentor-speech">
               <div class="mentor-name">
                 <span>👨‍🏫 Prof.Watcharapong</span>
@@ -239,7 +239,7 @@
           <!-- Active Part Educational Card -->
           <div id="wb-info-card" class="info-card px-inset">
             <div class="info-card-head">
-              <canvas id="info-card-sprite" width="40" height="40" class="pixel-canvas"></canvas>
+              <canvas id="info-card-sprite" width="80" height="80" class="hd-canvas"></canvas>
               <div>
                 <h4 id="info-card-name">เลือกชิ้นส่วนเพื่อดูข้อมูล</h4>
                 <span id="info-card-spec" class="info-spec">คลิกที่ชิ้นส่วนใดก็ได้</span>
@@ -274,7 +274,7 @@
         <div class="mission-left">
           <div class="client-card px-box">
             <div class="client-head">
-              <canvas id="client-avatar-canvas" width="56" height="56" class="pixel-canvas client-avatar"></canvas>
+              <canvas id="client-avatar-canvas" width="120" height="120" class="hd-canvas client-avatar"></canvas>
               <div>
                 <div class="badge-pill" id="mission-diff-badge">MISSION 1</div>
                 <h3 id="mission-name">เครื่องสำนักงาน & เรียนออนไลน์</h3>
@@ -380,17 +380,17 @@
   </main>
 
   <!-- Footer Credit -->
-  <footer class="site-footer px-box" style="max-width:1440px;margin:4px auto 20px;padding:12px 18px;text-align:center;font-size:14px;color:var(--text-dim);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;">
-    <span>🎮 <strong class="accent-cyan">PIXEL PC BUILDER ACADEMY</strong> • สื่อการสอนการประกอบคอมพิวเตอร์</span>
+  <footer class="site-footer px-box">
+    <span>💻 <strong class="accent-cyan">PC BUILDER ACADEMY</strong> • สื่อการสอนการประกอบคอมพิวเตอร์</span>
     <span>👨‍🏫 Develop by <strong class="accent-gold">นายวัชรพงษ์  สุขแช่ม</strong> ครูวิทยาลัยเทคนิคจันทบุรี</span>
   </footer>
 
-  <!-- ==================== MODAL: PIXEL BIOS / POST SIMULATOR ==================== -->
+  <!-- ==================== MODAL: UEFI BIOS / POST SIMULATOR ==================== -->
   <div id="bios-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop"></div>
     <div class="bios-window px-box">
       <div class="bios-header">
-        <span>PIXEL-AMI UEFI BIOS UTILITY v2.60</span>
+        <span>UEFI BIOS UTILITY v2.60</span>
         <span id="bios-status-pill" class="bios-pill">POST RUNNING...</span>
       </div>
       <div id="bios-screen" class="bios-screen"></div>
@@ -449,7 +449,7 @@
       <div id="report-summary-box" class="report-summary-box px-inset"></div>
 
       <div class="cert-preview-wrap px-inset">
-        <canvas id="cert-canvas" width="720" height="440" class="pixel-canvas cert-canvas"></canvas>
+        <canvas id="cert-canvas" width="1080" height="660" class="hd-canvas cert-canvas"></canvas>
       </div>
 
       <div class="report-actions">
