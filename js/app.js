@@ -1,116 +1,90 @@
 /* =========================================================
-   APP CONTROLLER — NAVIGATION, SAVE PROGRESS & HERO LOOP
+   APP CONTROLLER — PORTAL, DEMO/STUDENT/ADMIN MODES & NAVIGATION
    ========================================================= */
 window.App = (function () {
-  const SAVE_KEY = 'pixel_pc_builder_academy_v1';
-
-  const DEFAULT_PROGRESS = {
-    tutorialDone: false,
-    bestTimeSec: null,
-    bestScore: 0,
-    missionsCleared: [],
-    repairsCleared: [],
-    quizBest: 0,
-    badges: [],
-    difficulty: 'normal',
-    student: { name: '', stdId: '', room: '' }
-  };
-
-  let progress = loadProgress();
   let heroTick = 0;
 
-  function loadProgress() {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        return Object.assign({}, DEFAULT_PROGRESS, parsed, {
-          student: Object.assign({}, DEFAULT_PROGRESS.student, parsed.student || {})
-        });
-      }
-    } catch (e) {}
-    return Object.assign({}, DEFAULT_PROGRESS, {
-      student: Object.assign({}, DEFAULT_PROGRESS.student)
-    });
-  }
-
-  function persist() {
-    try {
-      localStorage.setItem(SAVE_KEY, JSON.stringify(progress));
-    } catch (e) {}
-    renderHomeStats();
-    if (window.Modes) Modes.refreshAll();
-  }
-
   function getProgress() {
-    return progress;
+    return AcademyDB.getActiveProgress();
   }
 
   function getDifficulty() {
-    return progress.difficulty || 'normal';
+    return getProgress().difficulty || 'normal';
   }
 
   function setDifficulty(d) {
     if (!PCData.DIFFICULTIES[d]) return;
-    progress.difficulty = d;
-    persist();
+    AcademyDB.saveActiveProgress((p) => { p.difficulty = d; });
+    renderHomeStats();
     toast(`🎯 ปรับระดับความยากเป็น: ${PCData.DIFFICULTIES[d].name}`, 'gold');
   }
 
   function saveProgress(key, value) {
-    progress[key] = value;
-    persist();
+    AcademyDB.saveActiveProgress((p) => { p[key] = value; });
+    refreshAllViews();
   }
 
   function recordBestTime(sec) {
-    if (progress.bestTimeSec === null || sec < progress.bestTimeSec) {
-      progress.bestTimeSec = sec;
-    }
-    persist();
+    AcademyDB.saveActiveProgress((p) => {
+      if (p.bestTimeSec === null || sec < p.bestTimeSec) p.bestTimeSec = sec;
+    });
+    refreshAllViews();
   }
 
   function recordBestScore(sc) {
-    if (sc > (progress.bestScore || 0)) {
-      progress.bestScore = sc;
-    }
-    persist();
+    AcademyDB.saveActiveProgress((p) => {
+      if (sc > (p.bestScore || 0)) p.bestScore = sc;
+    });
+    refreshAllViews();
   }
 
   function markMissionCleared(id) {
-    if (!progress.missionsCleared.includes(id)) {
-      progress.missionsCleared.push(id);
-    }
+    AcademyDB.saveActiveProgress((p) => {
+      if (!p.missionsCleared.includes(id)) p.missionsCleared.push(id);
+    });
     unlockBadge('mission_1');
-    if (progress.missionsCleared.length >= PCData.MISSIONS.length) {
+    if (getProgress().missionsCleared.length >= PCData.MISSIONS.length) {
       unlockBadge('mission_all');
     }
-    persist();
+    refreshAllViews();
   }
 
   function markRepairCleared(id) {
-    if (!progress.repairsCleared.includes(id)) {
-      progress.repairsCleared.push(id);
-    }
+    AcademyDB.saveActiveProgress((p) => {
+      if (!p.repairsCleared.includes(id)) p.repairsCleared.push(id);
+    });
     unlockBadge('repair_1');
-    if (progress.repairsCleared.length >= PCData.TROUBLESHOOT_CASES.length) {
+    if (getProgress().repairsCleared.length >= PCData.TROUBLESHOOT_CASES.length) {
       unlockBadge('repair_all');
     }
-    persist();
+    refreshAllViews();
   }
 
   function recordQuizScore(score) {
-    if (score > progress.quizBest) progress.quizBest = score;
+    AcademyDB.saveActiveProgress((p) => {
+      if (score > p.quizBest) p.quizBest = score;
+    });
     if (score >= 15) unlockBadge('quiz_pass');
     if (score >= PCData.QUIZ.length) unlockBadge('quiz_perfect');
-    persist();
+    refreshAllViews();
   }
 
   function unlockBadge(id) {
-    if (!progress.badges.includes(id)) {
-      progress.badges.push(id);
+    const p = getProgress();
+    if (!p.badges.includes(id)) {
+      AcademyDB.saveActiveProgress((pr) => { pr.badges.push(id); });
       const b = PCData.ACHIEVEMENTS.find((a) => a.id === id);
       if (b) toast(`🏆 ปลดล็อกเหรียญตรา: ${b.icon} ${b.title}!`, 'gold');
-      persist();
+      refreshAllViews();
+    }
+  }
+
+  function refreshAllViews() {
+    renderHomeStats();
+    if (window.Modes) Modes.refreshAll();
+    if (window.LMS) {
+      LMS.renderLessonsHub();
+      LMS.renderWorksheetsHub();
     }
   }
 
@@ -147,6 +121,22 @@ window.App = (function () {
       setActiveNav('home');
       showView('view-home');
       renderHomeStats();
+    } else if (dest === 'lessons') {
+      setActiveNav('lessons');
+      showView('view-lessons');
+      LMS.renderLessonsHub();
+    } else if (dest === 'worksheets') {
+      setActiveNav('worksheets');
+      showView('view-worksheets');
+      LMS.renderWorksheetsHub();
+    } else if (dest === 'admin') {
+      if (!AcademyDB.isAdmin()) {
+        openPortal('admin');
+        return;
+      }
+      setActiveNav('admin');
+      showView('view-admin');
+      AdminUI.render();
     } else if (dest === 'tutorial') {
       setActiveNav('tutorial');
       showView('view-workbench');
@@ -183,7 +173,50 @@ window.App = (function () {
     return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`;
   }
 
+  // ==================== PORTAL (DEMO / STUDENT LOGIN / TEACHER ADMIN) ====================
+  function openPortal(initialTab = 'student') {
+    const clsSel = document.getElementById('login-std-class');
+    if (clsSel) {
+      clsSel.innerHTML = AcademyDB.getClassrooms().map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+    }
+    document.getElementById('register-extra-fields').classList.add('hidden');
+    setPortalTab(initialTab);
+    document.getElementById('portal-modal').classList.remove('hidden');
+  }
+
+  function closePortal() {
+    document.getElementById('portal-modal').classList.add('hidden');
+  }
+
+  function setPortalTab(tab) {
+    document.querySelectorAll('.portal-tab').forEach((b) => {
+      b.classList.toggle('active', b.dataset.ptab === tab);
+      b.classList.toggle('px-btn-primary', b.dataset.ptab === tab);
+    });
+    document.querySelectorAll('.ptab-panel').forEach((p) => {
+      p.classList.toggle('active', p.id === 'ptab-' + tab);
+    });
+  }
+
+  function syncSessionBanner() {
+    const sess = AcademyDB.getSession();
+    const banner = document.getElementById('demo-banner');
+    const switchBtn = document.getElementById('btn-portal-switch');
+    if (banner) banner.classList.toggle('hidden', sess.role !== 'demo');
+    if (switchBtn) {
+      if (sess.role === 'demo') {
+        switchBtn.textContent = '🎮 โหมดเดโม่';
+      } else if (sess.role === 'student') {
+        switchBtn.textContent = `👨‍🎓 ${sess.studentId}`;
+      } else {
+        switchBtn.textContent = '🛠️ ครูผู้สอน';
+      }
+    }
+  }
+
+  // ==================== MASTERY & REPORT / CERTIFICATE ====================
   function computeMastery() {
+    const progress = getProgress();
     let mastery = 0;
     if (progress.tutorialDone) mastery += 20;
     if (progress.bestTimeSec !== null) mastery += 20;
@@ -194,12 +227,16 @@ window.App = (function () {
   }
 
   function computeReportData() {
+    const progress = getProgress();
+    const sess = AcademyDB.getSession();
     const mastery = computeMastery();
     const overallGrade = mastery >= 90 ? 'S' : mastery >= 75 ? 'A' : mastery >= 55 ? 'B' : mastery >= 35 ? 'C' : 'D';
-    const std = progress.student || { name: '', stdId: '', room: '' };
+    const stdName = sess.role === 'student' ? sess.studentName : (progress.student && progress.student.name) || '';
+    const stdId = sess.role === 'student' ? sess.studentId : (progress.student && progress.student.stdId) || '';
+    const stdRoom = sess.role === 'student' ? sess.classroomName : (progress.student && progress.student.room) || '';
     const diffObj = PCData.DIFFICULTIES[getDifficulty()] || PCData.DIFFICULTIES.normal;
 
-    const rawSeed = `${std.name}|${std.stdId}|${mastery}|${progress.quizBest}|${progress.missionsCleared.length}|${progress.repairsCleared.length}|${progress.bestTimeSec || 0}`;
+    const rawSeed = `${stdName}|${stdId}|${mastery}|${progress.quizBest}|${progress.missionsCleared.length}|${progress.repairsCleared.length}|${progress.bestTimeSec || 0}`;
     let hash = 2166136261;
     for (let i = 0; i < rawSeed.length; i++) {
       hash ^= rawSeed.charCodeAt(i);
@@ -210,9 +247,9 @@ window.App = (function () {
     const dateStr = now.toLocaleDateString('th-TH', { year: 'numeric', month: 'short', day: 'numeric' });
 
     return {
-      studentName: std.name,
-      studentId: std.stdId,
-      studentRoom: std.room,
+      studentName: stdName,
+      studentId: stdId,
+      studentRoom: stdRoom,
       difficultyLabel: diffObj.badge,
       difficultyName: diffObj.name,
       mastery,
@@ -250,10 +287,10 @@ window.App = (function () {
   }
 
   function openReportModal() {
-    const std = progress.student || { name: '', stdId: '', room: '' };
-    document.getElementById('inp-std-name').value = std.name || '';
-    document.getElementById('inp-std-id').value = std.stdId || '';
-    document.getElementById('inp-std-room').value = std.room || '';
+    const d = computeReportData();
+    document.getElementById('inp-std-name').value = d.studentName || '';
+    document.getElementById('inp-std-id').value = d.studentId || '';
+    document.getElementById('inp-std-room').value = d.studentRoom || '';
     renderReportModalContent();
     document.getElementById('report-modal').classList.remove('hidden');
   }
@@ -266,22 +303,22 @@ window.App = (function () {
     const name = document.getElementById('inp-std-name').value.trim();
     const stdId = document.getElementById('inp-std-id').value.trim();
     const room = document.getElementById('inp-std-room').value.trim();
-    progress.student = { name, stdId, room };
+    AcademyDB.saveActiveProgress((p) => { p.student = { name, stdId, room }; });
     if (name || stdId) unlockBadge('cert_export');
-    persist();
+    renderHomeStats();
     renderReportModalContent();
     PixelSound.install();
-    toast('💾 บันทึกข้อมูลผู้เรียนเรียบร้อยแล้ว', 'success');
+    toast(AcademyDB.isDemo() ? '🎮 บันทึกชั่วคราวสำหรับพรีวิวเกียรติบัตร (โหมดเดโม่)' : '💾 บันทึกข้อมูลผู้เรียนเรียบร้อยแล้ว', 'success');
   }
 
   function exportCertificatePng() {
     const canvas = document.getElementById('cert-canvas');
     if (!canvas) return;
     renderReportModalContent();
-    const std = progress.student || {};
-    const slug = (std.stdId || std.name || 'Student').replace(/[^a-zA-Z0-9ก-๙_-]+/g, '_');
+    const d = computeReportData();
+    const slug = (d.studentId || d.studentName || 'Student').replace(/[^a-zA-Z0-9ก-๙_-]+/g, '_');
     const a = document.createElement('a');
-    a.download = `PixelPC_Certificate_${slug}.png`;
+    a.download = `PCBuilder_Certificate_${slug}.png`;
     a.href = canvas.toDataURL('image/png');
     a.click();
     unlockBadge('cert_export');
@@ -291,6 +328,7 @@ window.App = (function () {
 
   function exportScoreCsv() {
     const d = computeReportData();
+    const progress = getProgress();
     const esc = (v) => '"' + String(v ?? '').replace(/"/g, '""') + '"';
     const headers = [
       'StudentID', 'Name', 'ClassRoom', 'Difficulty',
@@ -299,21 +337,10 @@ window.App = (function () {
       'MasteryPercent', 'OverallGrade', 'BadgesCount', 'VerifyCode', 'Date'
     ];
     const row = [
-      d.studentId || '-',
-      d.studentName || '-',
-      d.studentRoom || '-',
-      d.difficultyLabel,
-      progress.tutorialDone ? 'PASS' : 'INCOMPLETE',
-      d.bestTimeText,
-      progress.bestScore || 0,
-      d.missionsShort,
-      d.repairsShort,
-      d.quizShort,
-      d.mastery + '%',
-      d.overallGrade,
-      d.badgesText,
-      d.verifyCode,
-      d.dateStr
+      d.studentId || '-', d.studentName || '-', d.studentRoom || '-', d.difficultyLabel,
+      progress.tutorialDone ? 'PASS' : 'INCOMPLETE', d.bestTimeText, progress.bestScore || 0,
+      d.missionsShort, d.repairsShort, d.quizShort, d.mastery + '%', d.overallGrade,
+      d.badgesText, d.verifyCode, d.dateStr
     ];
     const csv = headers.map(esc).join(',') + '\r\n' + row.map(esc).join(',') + '\r\n';
     const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
@@ -321,18 +348,19 @@ window.App = (function () {
     const a = document.createElement('a');
     const slug = (d.studentId || d.studentName || 'Student').replace(/[^a-zA-Z0-9ก-๙_-]+/g, '_');
     a.href = url;
-    a.download = `PixelPC_Score_${slug}.csv`;
+    a.download = `PCBuilder_Score_${slug}.csv`;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     unlockBadge('cert_export');
     PixelSound.install();
-    toast('📊 ดาวน์โหลดไฟล์คะแนน CSV (เปิดใน Excel ได้ทันที) สำเร็จ!', 'success');
+    toast('📊 ดาวน์โหลดไฟล์คะแนน CSV สำเร็จ!', 'success');
   }
 
   function copyScoreSummary() {
     const d = computeReportData();
+    const progress = getProgress();
     const summary = [
-      '=== PIXEL PC BUILDER ACADEMY — ใบรายงานผลคะแนน ===',
+      '=== PC BUILDER ACADEMY — ใบรายงานผลคะแนน ===',
       `ผู้เรียน: ${d.studentName || 'ยังไม่ระบุชื่อ'} | รหัส: ${d.studentId || '-'} | ห้อง: ${d.studentRoom || '-'}`,
       `ระดับความยาก: ${d.difficultyName}`,
       `ความก้าวหน้ารวม: ${d.mastery}% (เกรดรวม: ${d.overallGrade})`,
@@ -350,7 +378,6 @@ window.App = (function () {
       PixelSound.install();
       toast('📋 คัดลอกผลคะแนนส่งครูเรียบร้อยแล้ว!', 'success');
     };
-
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(summary).then(onCopied).catch(() => fallbackCopy(summary, onCopied));
     } else {
@@ -377,8 +404,11 @@ window.App = (function () {
   }
 
   function renderHomeStats() {
+    const progress = getProgress();
+    const sess = AcademyDB.getSession();
     const mastery = computeMastery();
 
+    syncSessionBanner();
     document.getElementById('home-mastery-text').textContent = mastery + '%';
     document.getElementById('home-mastery-bar').style.width = mastery + '%';
 
@@ -388,22 +418,20 @@ window.App = (function () {
     document.getElementById('stat-repairs').textContent = `${progress.repairsCleared.length}/${PCData.TROUBLESHOOT_CASES.length}`;
     document.getElementById('stat-quiz').textContent = `${progress.quizBest}/${PCData.QUIZ.length}`;
 
-    // Student strip label
-    const std = progress.student || {};
     const stdLabel = document.getElementById('home-student-label');
     if (stdLabel) {
-      if (std.name) {
-        const extra = [std.stdId ? `รหัส ${std.stdId}` : '', std.room ? `ห้อง ${std.room}` : ''].filter(Boolean).join(' • ');
-        stdLabel.innerHTML = `👨‍🎓 ผู้เรียน: <strong>${std.name}</strong>${extra ? ` (${extra})` : ''}`;
+      if (sess.role === 'student') {
+        stdLabel.innerHTML = `👨‍🎓 นักศึกษา: <strong>${sess.studentName}</strong> (รหัส ${sess.studentId} • ${sess.classroomName})`;
+      } else if (sess.role === 'admin') {
+        stdLabel.innerHTML = `🛠️ สถานะ: <strong>${sess.studentName}</strong> (โหมดผู้ดูแลระบบหลังบ้าน)`;
       } else {
-        stdLabel.innerHTML = `👨‍🎓 ผู้เรียน: <strong>ยังไม่ระบุชื่อ</strong> (กดกรอกข้อมูลเพื่อออกใบรายงานผล)`;
+        stdLabel.innerHTML = `🎮 สถานะ: <strong>โหมดเดโม่ (ทดลองเล่น)</strong> — ไม่บันทึกลงฐานข้อมูล`;
       }
     }
 
     const diffSel = document.getElementById('select-difficulty');
     if (diffSel) diffSel.value = getDifficulty();
 
-    // Render Badges
     const grid = document.getElementById('home-badges-grid');
     grid.innerHTML = '';
     PCData.ACHIEVEMENTS.forEach((a) => {
@@ -422,13 +450,13 @@ window.App = (function () {
   }
 
   function init() {
-    // Draw static sprites (logo & 5 mode icons)
+    AcademyDB.initCloud();
+
     PixelArt.drawIconSprite(document.getElementById('logo-sprite'), 'logo');
     document.querySelectorAll('.mode-sprite').forEach((c) => {
       PixelArt.drawIconSprite(c, c.dataset.sprite);
     });
 
-    // Top Nav buttons
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         PixelSound.click();
@@ -436,18 +464,69 @@ window.App = (function () {
       });
     });
 
-    // Brand logo -> home
     document.getElementById('btn-home-logo').addEventListener('click', () => {
       PixelSound.click();
       navigate('home');
     });
 
-    // Home CTA & Mode cards
     document.querySelectorAll('[data-goto]').forEach((el) => {
       el.addEventListener('click', () => {
         PixelSound.click();
         navigate(el.dataset.goto);
       });
+    });
+
+    // Portal / Auth controls
+    document.getElementById('btn-portal-switch').addEventListener('click', () => { PixelSound.click(); openPortal('student'); });
+    document.getElementById('btn-demo-to-login').addEventListener('click', () => { PixelSound.click(); openPortal('student'); });
+    document.getElementById('btn-portal-close').addEventListener('click', () => { PixelSound.click(); closePortal(); });
+    document.querySelectorAll('.portal-tab').forEach((btn) => {
+      btn.addEventListener('click', () => { PixelSound.click(); setPortalTab(btn.dataset.ptab); });
+    });
+
+    document.getElementById('btn-do-student-login').addEventListener('click', () => {
+      const sid = document.getElementById('login-std-id').value;
+      const pin = document.getElementById('login-std-pin').value;
+      const name = document.getElementById('login-std-name').value;
+      const cls = document.getElementById('login-std-class').value;
+      const res = AcademyDB.loginStudent(sid, pin, name, cls);
+      if (!res.ok) {
+        PixelSound.error();
+        if (res.needRegister) {
+          document.getElementById('register-extra-fields').classList.remove('hidden');
+        }
+        toast(res.msg, 'error');
+        return;
+      }
+      PixelSound.bootSuccess();
+      closePortal();
+      toast(`✅ ยินดีต้อนรับ ${res.session.studentName} (${res.session.studentId})! ระบบจะบันทึกคะแนนลงฐานข้อมูลอัตโนมัติ`, 'success');
+      refreshAllViews();
+      navigate('lessons');
+    });
+
+    document.getElementById('btn-do-demo-enter').addEventListener('click', () => {
+      AcademyDB.enterDemoMode();
+      PixelSound.click();
+      closePortal();
+      toast('🎮 เข้าสู่โหมดเดโม่แล้ว (ทดลองเล่นได้เต็มที่ ไม่บันทึกลงฐานข้อมูล)', 'gold');
+      refreshAllViews();
+      navigate('home');
+    });
+
+    document.getElementById('btn-do-admin-login').addEventListener('click', () => {
+      const pin = document.getElementById('login-admin-pin').value;
+      const res = AcademyDB.loginAdmin(pin);
+      if (!res.ok) {
+        PixelSound.error();
+        toast(res.msg, 'error');
+        return;
+      }
+      PixelSound.bootSuccess();
+      closePortal();
+      toast('🛠️ เข้าสู่ระบบหลังบ้านครูผู้สอนสำเร็จ!', 'success');
+      refreshAllViews();
+      navigate('admin');
     });
 
     // Difficulty selector
@@ -460,26 +539,17 @@ window.App = (function () {
       });
     }
 
-    // Classroom Report & Export Modal triggers
-    document.getElementById('btn-open-report').addEventListener('click', () => {
-      PixelSound.click();
-      openReportModal();
-    });
-    document.getElementById('btn-home-report').addEventListener('click', () => {
-      PixelSound.click();
-      openReportModal();
-    });
-    document.getElementById('btn-report-close').addEventListener('click', () => {
-      PixelSound.click();
-      closeReportModal();
-    });
+    // Report modal triggers
+    document.getElementById('btn-open-report').addEventListener('click', () => { PixelSound.click(); openReportModal(); });
+    document.getElementById('btn-home-report').addEventListener('click', () => { PixelSound.click(); openReportModal(); });
+    document.getElementById('btn-report-close').addEventListener('click', () => { PixelSound.click(); closeReportModal(); });
     document.getElementById('btn-save-student').addEventListener('click', saveStudentProfile);
     document.getElementById('btn-export-png').addEventListener('click', exportCertificatePng);
     document.getElementById('btn-export-csv').addEventListener('click', exportScoreCsv);
     document.getElementById('btn-export-copy').addEventListener('click', copyScoreSummary);
     document.getElementById('btn-export-print').addEventListener('click', printReport);
 
-    // Top Audio & CRT controls
+    // Top Audio & Effect controls
     const btnSfx = document.getElementById('btn-sfx');
     btnSfx.addEventListener('click', () => {
       const on = PixelSound.toggleSfx();
@@ -503,26 +573,37 @@ window.App = (function () {
       btnCrt.classList.toggle('off', !on);
     });
 
-    // Reset save button
+    // Reset current user progress
     document.getElementById('btn-reset-save').addEventListener('click', () => {
-      if (confirm('ต้องการรีเซ็ตความก้าวหน้าและเหรียญตราทั้งหมดหรือไม่?')) {
+      if (confirm('ต้องการรีเซ็ตความก้าวหน้าและเหรียญตราของเซสชันนี้หรือไม่?')) {
         PixelSound.error();
-        progress = Object.assign({}, DEFAULT_PROGRESS, {
-          missionsCleared: [],
-          repairsCleared: [],
-          badges: [],
-          student: { name: '', stdId: '', room: '' }
-        });
-        persist();
+        if (AcademyDB.isDemo()) {
+          AcademyDB.enterDemoMode();
+        } else {
+          AcademyDB.saveActiveProgress((p) => {
+            p.tutorialDone = false;
+            p.bestTimeSec = null;
+            p.bestScore = 0;
+            p.missionsCleared = [];
+            p.repairsCleared = [];
+            p.quizBest = 0;
+            p.badges = [];
+          });
+        }
+        refreshAllViews();
         toast('รีเซ็ตข้อมูลความก้าวหน้าเรียบร้อยแล้ว', 'gold');
       }
     });
 
     Workbench.init();
     Modes.init();
-    renderHomeStats();
+    LMS.init();
+    AdminUI.init();
+    refreshAllViews();
 
-    // Animate Hero Pixel PC when on Home screen
+    // Open Login/Demo Portal on startup so students choose Student ID Login or Demo Mode right away!
+    openPortal('student');
+
     const heroCanvas = document.getElementById('hero-pc-canvas');
     function heroLoop() {
       heroTick++;
@@ -539,6 +620,7 @@ window.App = (function () {
   return {
     navigate,
     openWorkbench,
+    openPortal,
     toast,
     getProgress,
     getDifficulty,

@@ -642,10 +642,34 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: LESSON READER (FULL TEXTBOOK VIEW) ==================== -->
+  <div id="lesson-reader-modal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-backdrop"></div>
+    <div class="report-window px-box reader-print-target" style="width:min(880px,96vw);">
+      <div class="report-head">
+        <div>
+          <span id="reader-badge" class="badge-pill">บทเรียนที่ 1</span>
+          <h2 id="reader-title">ชื่อบทเรียน</h2>
+          <p id="reader-desc" style="font-size:13px;color:var(--text-dim);margin-top:2px;"></p>
+        </div>
+        <button class="px-btn px-btn-sm" id="btn-reader-close">✖ ปิด</button>
+      </div>
+
+      <div id="reader-body" class="reader-body"></div>
+
+      <div class="report-actions">
+        <button class="px-btn px-btn-primary" id="btn-reader-present">📽️ เปิดโหมดสไลด์สอน</button>
+        <button class="px-btn px-btn-success" id="btn-reader-ws">📝 ทำใบงานบทนี้</button>
+        <button class="px-btn px-btn-gold" id="btn-reader-quiz">✅ ทำควิซประจำบท</button>
+        <button class="px-btn" id="btn-reader-print">🖨️ พิมพ์เอกสารประกอบการเรียน (A4)</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: DIGITAL LAB WORKSHEET ==================== -->
   <div id="worksheet-modal" class="modal hidden" role="dialog" aria-modal="true">
     <div class="modal-backdrop"></div>
-    <div class="report-window px-box ws-print-target" style="width:min(820px,96vw);">
+    <div class="report-window px-box ws-print-target" style="width:min(860px,96vw);">
       <div class="report-head">
         <div>
           <span id="ws-modal-badge" class="badge-pill">ใบงานที่ 1</span>
@@ -660,7 +684,13 @@
         ⚠️ คุณกำลังอยู่ใน <strong>โหมดเดโม่</strong> — สามารถทดลองกรอกและตรวจข้อเลือกตอบได้ แต่คำตอบจะไม่ถูกส่งเข้าฐานข้อมูลครู
       </div>
       <div id="ws-teacher-feedback" class="info-tip hidden"></div>
+      <div id="ws-meta-guide" class="ws-guide-grid"></div>
       <div id="ws-fields-container" class="ws-fields-list"></div>
+
+      <div class="ws-print-signoff">
+        <div>ลงชื่อ ........................................... ผู้จัดทำ<br/><span id="ws-sign-student">(นักศึกษา)</span></div>
+        <div>ลงชื่อ ........................................... ครูผู้สอน<br/><span>(Prof.Watcharapong • วิทยาลัยเทคนิคจันทบุรี)</span></div>
+      </div>
 
       <div class="report-actions">
         <button class="px-btn px-btn-success" id="btn-ws-submit">📤 ส่งใบงานเข้าฐานข้อมูล</button>
