@@ -109,6 +109,16 @@ window.LMS = (function () {
       <section class="reader-section">
         <h3>${s.title}</h3>
         ${s.subtitle ? `<p class="reader-sub">${s.subtitle}</p>` : ''}
+        ${s.images && s.images.length ? `
+          <div class="reader-img-grid ${s.images.length === 1 ? 'single' : ''}">
+            ${s.images.map((im) => `
+              <figure class="reader-img-card">
+                <img src="${im.src}" alt="${im.caption || s.title}" loading="lazy" />
+                ${im.caption ? `<figcaption>${im.caption}</figcaption>` : ''}
+              </figure>
+            `).join('')}
+          </div>
+        ` : ''}
         <ul class="reader-bullets">
           ${s.bullets.map((b) => `<li>${b}</li>`).join('')}
         </ul>
@@ -207,7 +217,26 @@ window.LMS = (function () {
     ansEl.classList.toggle('hidden', !answerRevealed);
     document.getElementById('btn-pres-reveal').textContent = answerRevealed ? '🙈 ซ่อนเฉลย' : '👁️ แสดงเฉลยคำตอบ';
 
-    PixelArt.drawIconSprite(document.getElementById('pres-sprite'), s.sprite || activeChapter.sprite);
+    const spriteCanvas = document.getElementById('pres-sprite');
+    const visualWrap = spriteCanvas ? spriteCanvas.parentElement : null;
+    if (visualWrap) {
+      let presImg = visualWrap.querySelector('.pres-slide-img');
+      if (s.images && s.images.length) {
+        if (!presImg) {
+          presImg = document.createElement('img');
+          presImg.className = 'pres-slide-img';
+          visualWrap.insertBefore(presImg, spriteCanvas);
+        }
+        presImg.src = s.images[0].src;
+        presImg.alt = s.images[0].caption || s.title;
+        presImg.classList.remove('hidden');
+        spriteCanvas.classList.add('hidden');
+      } else {
+        if (presImg) presImg.classList.add('hidden');
+        spriteCanvas.classList.remove('hidden');
+        PixelArt.drawIconSprite(spriteCanvas, s.sprite || activeChapter.sprite);
+      }
+    }
 
     document.getElementById('btn-pres-prev').disabled = slideIdx === 0;
     document.getElementById('btn-pres-next').disabled = slideIdx === total - 1;
