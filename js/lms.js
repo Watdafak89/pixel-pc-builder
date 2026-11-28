@@ -96,6 +96,15 @@ window.LMS = (function () {
     document.getElementById('reader-desc').textContent = ch.desc;
 
     const body = document.getElementById('reader-body');
+    const res = CurriculumData.CHAPTER_RESOURCES && CurriculumData.CHAPTER_RESOURCES[ch.id];
+
+    const figureHtml = res && res.image ? `
+      <figure class="reader-figure">
+        <img src="${res.image}" alt="${ch.title}" class="reader-diagram-img" loading="lazy" />
+        <figcaption class="reader-caption">🖼️ ${res.caption || ch.title}</figcaption>
+      </figure>
+    ` : '';
+
     const sectionsHtml = ch.slides.map((s) => `
       <section class="reader-section">
         <h3>${s.title}</h3>
@@ -108,18 +117,33 @@ window.LMS = (function () {
       </section>
     `).join('');
 
+    const refsHtml = res && res.references && res.references.length ? `
+      <section class="reader-section">
+        <h3>🔗 แหล่งข้อมูลและลิงก์อ้างอิงเพิ่มเติม (References)</h3>
+        <div class="reader-refs-list">
+          ${res.references.map((r) => `
+            <a class="reader-ref-link" href="${r.url}" target="_blank" rel="noopener noreferrer">
+              <span class="reader-ref-badge">${r.source}</span>
+              <span class="reader-ref-title">${r.title}</span>
+              <span class="reader-ref-arrow">↗</span>
+            </a>
+          `).join('')}
+        </div>
+      </section>
+    ` : '';
+
     const summaryHtml = `
       <section class="reader-section">
         <h3>📌 สรุปสาระสำคัญท้าย${ch.code}</h3>
-        <p style="font-size:13.5px;line-height:1.6;margin-bottom:10px;">${ch.summary}</p>
-        <h4 style="font-size:13.5px;color:var(--gold);margin-bottom:6px;">📖 คำศัพท์น่ารู้ประจำบท</h4>
+        <p style="font-size:15px;line-height:1.7;margin-bottom:12px;">${ch.summary}</p>
+        <h4 style="font-size:15px;color:var(--gold);margin-bottom:6px;">📖 คำศัพท์น่ารู้ประจำบท</h4>
         <div class="reader-glossary">
           ${ch.glossary.map((g) => `<span class="reader-gloss-tag">${g}</span>`).join('')}
         </div>
       </section>
     `;
 
-    body.innerHTML = sectionsHtml + summaryHtml;
+    body.innerHTML = figureHtml + sectionsHtml + summaryHtml + refsHtml;
     body.scrollTop = 0;
     document.getElementById('lesson-reader-modal').classList.remove('hidden');
   }

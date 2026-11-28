@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#132238"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <style>
+      .t{font-family:'Segoe UI',Tahoma,sans-serif;fill:#f8fafc}
+      .dim{font-family:'Segoe UI',Tahoma,sans-serif;fill:#94a3b8}
+      .cy{font-family:'Segoe UI',Tahoma,sans-serif;fill:#38bdf8}
+      .gd{font-family:'Segoe UI',Tahoma,sans-serif;fill:#fbbf24}
+      .gn{font-family:'Segoe UI',Tahoma,sans-serif;fill:#4ade80}
+      .rd{font-family:'Segoe UI',Tahoma,sans-serif;fill:#f87171}
+      .card{fill:#111c30;stroke:#334155;stroke-width:1.8;rx:14}
+      .hi{fill:#162542;stroke:#38bdf8;stroke-width:2;rx:14}
+    </style>
+  </defs>
+  <rect width="960" height="420" rx="18" fill="url(#bg)"/>
+  <rect x="0" y="0" width="960" height="6" fill="url(#accent)"/>  <text x="40" y="48" class="t" font-size="22" font-weight="700">บทที่ 4 : ลำดับ 8 ขั้นตอนการประกอบเครื่องคอมพิวเตอร์อย่างปลอดภัย</text>
+  <text x="40" y="72" class="dim" font-size="14">Step-by-Step PC Assembly, Dual-Channel RAM (A2/B2) &amp; Safe PSU Wiring</text>
+  <rect x="40" y="100" width="205" height="96" class="hi"/>
+  <text x="58" y="128" class="cy" font-size="14.5" font-weight="700">1. เตรียมเครื่องมือ + ESD</text>
+  <text x="58" y="152" class="dim" font-size="12.5">ไขควงแม่เหล็ก เคเบิลไทร์</text>
+  <text x="58" y="172" class="dim" font-size="12.5">คายประจุไฟฟ้าสถิตก่อนจับ</text>
+  <rect x="265" y="100" width="205" height="96" class="hi"/>
+  <text x="283" y="128" class="cy" font-size="14.5" font-weight="700">2. CPU + ซิลิโคน + Cooler</text>
+  <text x="283" y="152" class="dim" font-size="12.5">เล็งสามเหลี่ยม • ทาเม็ดถั่วเขียว</text>
+  <text x="283" y="172" class="dim" font-size="12.5">ลอกพลาสติกฐาน • ขันแบบ X</text>
+  <rect x="490" y="100" width="205" height="96" class="hi"/>
+  <text x="508" y="128" class="cy" font-size="14.5" font-weight="700">3. แผงแรม (Dual Channel)</text>
+  <text x="508" y="152" class="dim" font-size="12.5">เสียบช่อง A2 และ B2</text>
+  <text x="508" y="172" class="dim" font-size="12.5">กดลงตรงๆ จนตัวล็อกดังคลิก</text>
+  <rect x="715" y="100" width="205" height="96" class="hi"/>
+  <text x="733" y="128" class="cy" font-size="14.5" font-weight="700">4. ยึดเมนบอร์ดบน Standoffs</text>
+  <text x="733" y="152" class="dim" font-size="12.5">ใส่ I/O Shield • ตรวจหมุดรอง</text>
+  <text x="733" y="172" class="dim" font-size="12.5">ป้องกันบอร์ดช็อตกับโครงเคส</text>
+  <rect x="40" y="218" width="205" height="96" class="card"/>
+  <text x="58" y="246" class="gd" font-size="14.5" font-weight="700">5. PSU และสายไฟหลัก</text>
+  <text x="58" y="270" class="dim" font-size="12.5">24-Pin ATX • 8-Pin EPS CPU</text>
+  <text x="58" y="290" class="dim" font-size="12.5">Front Panel • USB • Audio</text>
+  <rect x="265" y="218" width="205" height="96" class="card"/>
+  <text x="283" y="246" class="gd" font-size="14.5" font-weight="700">6. สื่อบันทึกข้อมูล</text>
+  <text x="283" y="270" class="dim" font-size="12.5">M.2 NVMe (เสียบเอียง 30°)</text>
+  <text x="283" y="290" class="dim" font-size="12.5">HDD / SATA SSD + สาย SATA</text>
+  <rect x="490" y="218" width="205" height="96" class="card"/>
+  <text x="508" y="246" class="gd" font-size="14.5" font-weight="700">7. การ์ดจอ (PCIe x16)</text>
+  <text x="508" y="270" class="dim" font-size="12.5">เสียบช่องบนสุด + ขันน็อตเคส</text>
+  <text x="508" y="290" class="dim" font-size="12.5">เสียบสาย 8-Pin PCIe (6+2)</text>
+  <rect x="715" y="218" width="205" height="96" class="card"/>
+  <text x="733" y="246" class="gn" font-size="14.5" font-weight="700">8. จัดเก็บสาย &amp; ทดสอบ</text>
+  <text x="733" y="270" class="dim" font-size="12.5">ซ่อนสายหลังถาดเมนบอร์ด</text>
+  <text x="733" y="290" class="dim" font-size="12.5">เปิดสวิตช์ PSU (I) ➔ Power</text>
+  <rect x="40" y="336" width="880" height="54" rx="10" fill="#2a151c" stroke="#f87171"/>
+  <text x="480" y="369" text-anchor="middle" class="rd" font-size="15" font-weight="700">⚠️ ห้ามเสียบสาย 8-Pin EPS (4+4 สำหรับ CPU) สลับกับ 8-Pin PCIe (6+2 สำหรับการ์ดจอ) เด็ดขาด!</text>
+</svg>

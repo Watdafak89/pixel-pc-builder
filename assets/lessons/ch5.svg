@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#132238"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <style>
+      .t{font-family:'Segoe UI',Tahoma,sans-serif;fill:#f8fafc}
+      .dim{font-family:'Segoe UI',Tahoma,sans-serif;fill:#94a3b8}
+      .cy{font-family:'Segoe UI',Tahoma,sans-serif;fill:#38bdf8}
+      .gd{font-family:'Segoe UI',Tahoma,sans-serif;fill:#fbbf24}
+      .gn{font-family:'Segoe UI',Tahoma,sans-serif;fill:#4ade80}
+      .rd{font-family:'Segoe UI',Tahoma,sans-serif;fill:#f87171}
+      .card{fill:#111c30;stroke:#334155;stroke-width:1.8;rx:14}
+      .hi{fill:#162542;stroke:#38bdf8;stroke-width:2;rx:14}
+    </style>
+  </defs>
+  <rect width="960" height="420" rx="18" fill="url(#bg)"/>
+  <rect x="0" y="0" width="960" height="6" fill="url(#accent)"/>  <text x="40" y="48" class="t" font-size="22" font-weight="700">บทที่ 5 : เปรียบเทียบ Legacy BIOS vs UEFI และการตั้งค่าสำคัญ</text>
+  <text x="40" y="72" class="dim" font-size="14">POST • Boot Priority • XMP/EXPO • TPM 2.0 • Secure Boot • Safe BIOS Flash</text>
+  <rect x="40" y="100" width="420" height="200" class="card"/>
+  <text x="64" y="134" class="gd" font-size="17" font-weight="700">Legacy BIOS (แบบเก่า)</text>
+  <text x="64" y="166" class="t" font-size="14">• หน้าจอตัวอักษรสีน้ำเงิน ใช้คีย์บอร์ดเท่านั้น</text>
+  <text x="64" y="194" class="t" font-size="14">• รองรับดิสก์แบบ MBR (ขนาดสูงสุด 2TB)</text>
+  <text x="64" y="222" class="t" font-size="14">• ความเร็วในการบูตช้ากว่า (16-bit)</text>
+  <text x="64" y="250" class="t" font-size="14">• ไม่รองรับ Secure Boot และ Windows 11</text>
+  <text x="64" y="280" class="dim" font-size="12.5">ปุ่มลัดเข้า BIOS: Del / F2 • บันทึกและออก: F10</text>
+  <rect x="500" y="100" width="420" height="200" class="hi"/>
+  <text x="524" y="134" class="cy" font-size="17" font-weight="700">UEFI BIOS (มาตรฐานยุคใหม่)</text>
+  <text x="524" y="166" class="t" font-size="14">• หน้าจอกราฟิกสวยงาม ใช้เมาส์คลิกควบคุมได้</text>
+  <text x="524" y="194" class="t" font-size="14">• รองรับดิสก์แบบ GPT (ความจุเกิน 2TB+)</text>
+  <text x="524" y="222" class="t" font-size="14">• บูตไวกว่า มี EZ Mode + เปิด XMP/EXPO ได้</text>
+  <text x="524" y="250" class="gn" font-size="14">• รองรับ Secure Boot + TPM 2.0 (Windows 11)</text>
+  <text x="524" y="280" class="dim" font-size="12.5">ตั้ง Boot Order เป็น USB เมื่อติดตั้ง Windows ใหม่</text>
+  <rect x="40" y="320" width="880" height="72" rx="12" fill="#2a151c" stroke="#f87171"/>
+  <text x="64" y="348" class="rd" font-size="15" font-weight="700">ข้อควรระวังในการอัปเดตไบออส (Flash BIOS)</text>
+  <text x="64" y="374" class="t" font-size="13.5">ใช้ไฟล์ตรงรุ่นเมนบอร์ด + ต่อเครื่องสำรองไฟ (UPS) ทุกครั้ง • ห้ามปิดเครื่องหรือดึงแฟลชไดรฟ์ออกระหว่างอัปเดต!</text>
+</svg>

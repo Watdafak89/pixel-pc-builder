@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#132238"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <style>
+      .t{font-family:'Segoe UI',Tahoma,sans-serif;fill:#f8fafc}
+      .dim{font-family:'Segoe UI',Tahoma,sans-serif;fill:#94a3b8}
+      .cy{font-family:'Segoe UI',Tahoma,sans-serif;fill:#38bdf8}
+      .gd{font-family:'Segoe UI',Tahoma,sans-serif;fill:#fbbf24}
+      .gn{font-family:'Segoe UI',Tahoma,sans-serif;fill:#4ade80}
+      .rd{font-family:'Segoe UI',Tahoma,sans-serif;fill:#f87171}
+      .card{fill:#111c30;stroke:#334155;stroke-width:1.8;rx:14}
+      .hi{fill:#162542;stroke:#38bdf8;stroke-width:2;rx:14}
+    </style>
+  </defs>
+  <rect width="960" height="420" rx="18" fill="url(#bg)"/>
+  <rect x="0" y="0" width="960" height="6" fill="url(#accent)"/>  <text x="40" y="48" class="t" font-size="22" font-weight="700">บทที่ 1 : วงจรการทำงานของคอมพิวเตอร์ (IPOS Cycle) และพอร์ตเชื่อมต่อ</text>
+  <text x="40" y="72" class="dim" font-size="14">Input → Process → Output → Storage &amp; Standard Peripheral Ports</text>
+  <rect x="40" y="100" width="190" height="145" class="hi"/>
+  <text x="135" y="132" text-anchor="middle" class="cy" font-size="17" font-weight="700">1. INPUT</text>
+  <text x="135" y="156" text-anchor="middle" class="t" font-size="14">หน่วยรับเข้า</text>
+  <text x="135" y="185" text-anchor="middle" class="dim" font-size="12.5">คีย์บอร์ด • เมาส์</text>
+  <text x="135" y="206" text-anchor="middle" class="dim" font-size="12.5">สแกนเนอร์ • ไมโครโฟน</text>
+  <text x="135" y="227" text-anchor="middle" class="dim" font-size="12.5">เว็บแคม</text>
+  <polygon points="238,165 262,175 238,185" fill="#38bdf8"/>
+  <rect x="270" y="100" width="190" height="145" class="hi"/>
+  <text x="365" y="132" text-anchor="middle" class="gd" font-size="17" font-weight="700">2. PROCESS</text>
+  <text x="365" y="156" text-anchor="middle" class="t" font-size="14">หน่วยประมวลผล</text>
+  <text x="365" y="185" text-anchor="middle" class="dim" font-size="12.5">CPU (ALU + CU)</text>
+  <text x="365" y="206" text-anchor="middle" class="dim" font-size="12.5">RAM (พักข้อมูลชั่วคราว)</text>
+  <text x="365" y="227" text-anchor="middle" class="dim" font-size="12.5">GPU (ประมวลผลภาพ)</text>
+  <polygon points="468,165 492,175 468,185" fill="#38bdf8"/>
+  <rect x="500" y="100" width="190" height="145" class="hi"/>
+  <text x="595" y="132" text-anchor="middle" class="gn" font-size="17" font-weight="700">3. OUTPUT</text>
+  <text x="595" y="156" text-anchor="middle" class="t" font-size="14">หน่วยแสดงผล</text>
+  <text x="595" y="185" text-anchor="middle" class="dim" font-size="12.5">จอภาพ (Monitor)</text>
+  <text x="595" y="206" text-anchor="middle" class="dim" font-size="12.5">เครื่องพิมพ์ • โปรเจกเตอร์</text>
+  <text x="595" y="227" text-anchor="middle" class="dim" font-size="12.5">ลำโพง • หูฟัง</text>
+  <polygon points="698,165 722,175 698,185" fill="#38bdf8"/>
+  <rect x="730" y="100" width="190" height="145" class="hi"/>
+  <text x="825" y="132" text-anchor="middle" class="cy" font-size="17" font-weight="700">4. STORAGE</text>
+  <text x="825" y="156" text-anchor="middle" class="t" font-size="14">หน่วยเก็บข้อมูล</text>
+  <text x="825" y="185" text-anchor="middle" class="dim" font-size="12.5">M.2 NVMe SSD</text>
+  <text x="825" y="206" text-anchor="middle" class="dim" font-size="12.5">SATA SSD / HDD</text>
+  <text x="825" y="227" text-anchor="middle" class="dim" font-size="12.5">Flash Drive / Cloud</text>
+  <rect x="40" y="272" width="880" height="118" class="card"/>
+  <text x="64" y="302" class="gd" font-size="15" font-weight="700">พอร์ตเชื่อมต่ออุปกรณ์ต่อพ่วงมาตรฐาน (Standard I/O Ports)</text>
+  <rect x="64" y="318" width="152" height="54" rx="8" fill="#1e293b" stroke="#38bdf8"/>
+  <text x="140" y="341" text-anchor="middle" class="t" font-size="13.5" font-weight="700">HDMI / DisplayPort</text>
+  <text x="140" y="360" text-anchor="middle" class="dim" font-size="11.5">ภาพ + เสียงความละเอียดสูง</text>
+  <rect x="234" y="318" width="152" height="54" rx="8" fill="#1e293b" stroke="#818cf8"/>
+  <text x="310" y="341" text-anchor="middle" class="t" font-size="13.5" font-weight="700">USB-A / USB-C</text>
+  <text x="310" y="360" text-anchor="middle" class="dim" font-size="11.5">คีย์บอร์ด เมาส์ แฟลชไดรฟ์</text>
+  <rect x="404" y="318" width="152" height="54" rx="8" fill="#1e293b" stroke="#4ade80"/>
+  <text x="480" y="341" text-anchor="middle" class="t" font-size="13.5" font-weight="700">LAN (RJ-45)</text>
+  <text x="480" y="360" text-anchor="middle" class="dim" font-size="11.5">เครือข่ายอินเทอร์เน็ตสายแลน</text>
+  <rect x="574" y="318" width="152" height="54" rx="8" fill="#1e293b" stroke="#fbbf24"/>
+  <text x="650" y="341" text-anchor="middle" class="t" font-size="13.5" font-weight="700">Audio 3.5mm</text>
+  <text x="650" y="360" text-anchor="middle" class="dim" font-size="11.5">เขียว=ลำโพง / ชมพู=ไมค์</text>
+  <rect x="744" y="318" width="152" height="54" rx="8" fill="#1e293b" stroke="#f87171"/>
+  <text x="820" y="341" text-anchor="middle" class="t" font-size="13.5" font-weight="700">UPS Power</text>
+  <text x="820" y="360" text-anchor="middle" class="dim" font-size="11.5">สำรองไฟป้องกันไฟตก/ดับ</text>
+</svg>

@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#132238"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <style>
+      .t{font-family:'Segoe UI',Tahoma,sans-serif;fill:#f8fafc}
+      .dim{font-family:'Segoe UI',Tahoma,sans-serif;fill:#94a3b8}
+      .cy{font-family:'Segoe UI',Tahoma,sans-serif;fill:#38bdf8}
+      .gd{font-family:'Segoe UI',Tahoma,sans-serif;fill:#fbbf24}
+      .gn{font-family:'Segoe UI',Tahoma,sans-serif;fill:#4ade80}
+      .rd{font-family:'Segoe UI',Tahoma,sans-serif;fill:#f87171}
+      .card{fill:#111c30;stroke:#334155;stroke-width:1.8;rx:14}
+      .hi{fill:#162542;stroke:#38bdf8;stroke-width:2;rx:14}
+    </style>
+  </defs>
+  <rect width="960" height="420" rx="18" fill="url(#bg)"/>
+  <rect x="0" y="0" width="960" height="6" fill="url(#accent)"/>  <text x="40" y="48" class="t" font-size="22" font-weight="700">บทที่ 10 : กฎสำรองข้อมูล 3-2-1, การบำรุงรักษา และการอัปเกรด</text>
+  <text x="40" y="72" class="dim" font-size="14">Preventive Maintenance • SSD TRIM • 3-2-1 Backup Strategy • Smart Upgrade</text>
+  <rect x="40" y="100" width="280" height="148" class="hi"/>
+  <text x="180" y="146" text-anchor="middle" class="cy" font-size="38" font-weight="800">3</text>
+  <text x="180" y="176" text-anchor="middle" class="t" font-size="16" font-weight="700">สำรองข้อมูล 3 ชุด</text>
+  <text x="180" y="204" text-anchor="middle" class="dim" font-size="13">ต้นฉบับใช้งาน 1 ชุด</text>
+  <text x="180" y="224" text-anchor="middle" class="dim" font-size="13">+ ชุดสำรองอีก 2 ชุด</text>
+  <rect x="340" y="100" width="280" height="148" class="hi"/>
+  <text x="480" y="146" text-anchor="middle" class="gd" font-size="38" font-weight="800">2</text>
+  <text x="480" y="176" text-anchor="middle" class="t" font-size="16" font-weight="700">สื่อต่างกัน 2 ประเภท</text>
+  <text x="480" y="204" text-anchor="middle" class="dim" font-size="13">เช่น SSD ในเครื่อง</text>
+  <text x="480" y="224" text-anchor="middle" class="dim" font-size="13">+ External HDD / NAS</text>
+  <rect x="640" y="100" width="280" height="148" class="hi"/>
+  <text x="780" y="146" text-anchor="middle" class="gn" font-size="38" font-weight="800">1</text>
+  <text x="780" y="176" text-anchor="middle" class="t" font-size="16" font-weight="700">นอกสถานที่ 1 ชุด</text>
+  <text x="780" y="204" text-anchor="middle" class="dim" font-size="13">เก็บไว้บน Cloud</text>
+  <text x="780" y="224" text-anchor="middle" class="dim" font-size="13">(Google Drive / OneDrive)</text>
+  <rect x="40" y="270" width="425" height="122" class="card"/>
+  <text x="64" y="302" class="gd" font-size="15.5" font-weight="700">การบำรุงรักษาเชิงป้องกัน (PM)</text>
+  <text x="64" y="328" class="t" font-size="13.5">• เป่าฝุ่นทุก 3–6 เดือน (จับใบพัดลมไว้ไม่ให้หมุนฟรี!)</text>
+  <text x="64" y="352" class="t" font-size="13.5">• เปลี่ยนซิลิโคน CPU ทุก 1–2 ปี • เช็ดจอด้วยผ้าไมโครไฟเบอร์</text>
+  <text x="64" y="376" class="t" font-size="13.5">• ซอฟต์แวร์: Disk Cleanup + SSD ใช้ Optimize (TRIM)</text>
+  <rect x="495" y="270" width="425" height="122" class="card"/>
+  <text x="519" y="302" class="gn" font-size="15.5" font-weight="700">การอัปเกรดเครื่องเก่าที่คุ้มค่าที่สุด</text>
+  <text x="519" y="328" class="t" font-size="13.5">1. เปลี่ยนจาก HDD จานหมุน ➔ SSD (เร็วขึ้น 4–5 เท่า)</text>
+  <text x="519" y="352" class="t" font-size="13.5">2. เพิ่มหน่วยความจำ RAM เป็น 16GB (Dual Channel)</text>
+  <text x="519" y="376" class="dim" font-size="13">3. เช็กคอขวดใน Task Manager ก่อนเปลี่ยน GPU/CPU</text>
+</svg>

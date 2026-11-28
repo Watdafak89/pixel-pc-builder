@@ -917,9 +917,104 @@ window.CurriculumData = (function () {
     }
   ];
 
+  // Illustrative Diagrams & Authoritative Reference Links per Chapter
+  const CHAPTER_RESOURCES = {
+    ch1: {
+      image: 'assets/lessons/ch1.svg',
+      caption: 'แผนภาพที่ 1 : วงจรการทำงานของคอมพิวเตอร์ (IPOS Cycle) และพอร์ตเชื่อมต่ออุปกรณ์ต่อพ่วงมาตรฐาน',
+      references: [
+        { title: 'Computer Architecture & Hardware Basics — Intel Support', url: 'https://www.intel.com/content/www/us/en/gaming/resources/how-to-build-a-gaming-pc.html', source: 'Intel' },
+        { title: 'HDMI Specification & Standards Overview', url: 'https://www.hdmi.org/spec/index', source: 'HDMI.org' },
+        { title: 'DisplayPort Technical Overview — VESA', url: 'https://www.displayport.org/what-is-displayport/', source: 'VESA' }
+      ]
+    },
+    ch2: {
+      image: 'assets/lessons/ch2.svg',
+      caption: 'แผนภาพที่ 2 : ผังโครงสร้างอุปกรณ์บนแผ่นเมนบอร์ด (Motherboard Layout) และขั้วต่อไฟมาตรฐาน',
+      references: [
+        { title: 'How a Motherboard Works & Component Guide — Crucial', url: 'https://www.crucial.com/articles/pc-builders/what-does-a-motherboard-do', source: 'Crucial' },
+        { title: 'SATA vs NVMe M.2 SSD Explained — Kingston Technology', url: 'https://www.kingston.com/en/blog/pc-performance/two-types-m2-vs-ssd', source: 'Kingston' },
+        { title: 'Power Supply Efficiency & 80 PLUS Certification — CLEAResult', url: 'https://www.clearesult.com/80plus/', source: '80 PLUS' }
+      ]
+    },
+    ch3: {
+      image: 'assets/lessons/ch3.svg',
+      caption: 'แผนภาพที่ 3 : กฎความเข้ากันได้ 100% (CPU-MB-RAM-Cooler-PSU) และเกณฑ์การเลือกซื้อพร้อมรับประกัน',
+      references: [
+        { title: 'PC Part Compatibility & Build Guides — PCPartPicker', url: 'https://pcpartpicker.com/guide/', source: 'PCPartPicker' },
+        { title: 'DDR4 vs DDR5 Memory Architecture — Kingston Technology', url: 'https://www.kingston.com/en/memory/ddr5-overview', source: 'Kingston' },
+        { title: 'AMD Socket AM5 & Desktop Processor Specs', url: 'https://www.amd.com/en/products/processors/desktops/ryzen.html', source: 'AMD' }
+      ]
+    },
+    ch4: {
+      image: 'assets/lessons/ch4.svg',
+      caption: 'แผนภาพที่ 4 : ลำดับ 8 ขั้นตอนการประกอบเครื่องคอมพิวเตอร์ การใส่แรม A2/B2 และข้อควรระวังสายไฟ 8-Pin',
+      references: [
+        { title: 'Step-by-Step Guide: How to Build a PC — Intel', url: 'https://www.intel.com/content/www/us/en/gaming/resources/how-to-build-a-gaming-pc.html', source: 'Intel' },
+        { title: 'How to Apply Thermal Paste & Install CPU Cooler — Corsair', url: 'https://www.corsair.com/us/en/explorer/diy-builder/cpu-coolers/how-to-apply-thermal-paste/', source: 'Corsair' },
+        { title: 'Dual-Channel RAM Installation Guide — Crucial', url: 'https://www.crucial.com/articles/about-memory/what-is-dual-channel-memory', source: 'Crucial' }
+      ]
+    },
+    ch5: {
+      image: 'assets/lessons/ch5.svg',
+      caption: 'แผนภาพที่ 5 : เปรียบเทียบ Legacy BIOS vs UEFI, การตั้งค่า XMP/TPM 2.0/Secure Boot และข้อควรระวัง Flash BIOS',
+      references: [
+        { title: 'UEFI Firmware & Secure Boot Overview — Microsoft Learn', url: 'https://learn.microsoft.com/en-us/windows-hardware/design/device-experiences/oem-uefi', source: 'Microsoft Learn' },
+        { title: 'Enable TPM 2.0 on Your PC — Microsoft Support', url: 'https://support.microsoft.com/en-us/windows/enable-tpm-2-0-on-your-pc-1fd5a332-360d-4f46-a1e7-ae6b0c90645c', source: 'Microsoft Support' },
+        { title: 'What is Intel XMP (Extreme Memory Profile)?', url: 'https://www.intel.com/content/www/us/en/gaming/extreme-memory-profile-xmp.html', source: 'Intel' }
+      ]
+    },
+    ch6: {
+      image: 'assets/lessons/ch6.svg',
+      caption: 'แผนภาพที่ 6 : ขั้นตอนการติดตั้งและปรับแต่งระบบปฏิบัติการ Windows 10 / Windows 11 แบบ Clean Install',
+      references: [
+        { title: 'Windows 11 System Requirements & Specifications — Microsoft', url: 'https://www.microsoft.com/en-us/windows/windows-11-specifications', source: 'Microsoft' },
+        { title: 'Create Installation Media for Windows 10 / 11 — Microsoft Support', url: 'https://support.microsoft.com/en-us/windows/create-installation-media-for-windows-99a58364-8c02-206f-aa6f-40c3b507420d', source: 'Microsoft Support' },
+        { title: 'Rufus — Official Bootable USB Creation Utility', url: 'https://rufus.ie/', source: 'Rufus Official' }
+      ]
+    },
+    ch7: {
+      image: 'assets/lessons/ch7.svg',
+      caption: 'แผนภาพที่ 7 : ลำดับการติดตั้งไดรเวอร์ 4 ขั้นตอน, การถอนโปรแกรมอย่างถูกต้อง และคำสั่ง DISM สำรองไดรเวอร์',
+      references: [
+        { title: 'Update Drivers Manually & Device Manager — Microsoft Support', url: 'https://support.microsoft.com/en-us/windows/update-drivers-manually-in-windows-ec62f46c-ff14-c91d-eead-d7126dc1f7b6', source: 'Microsoft Support' },
+        { title: 'DISM Driver Servicing Command-Line Options — Microsoft Learn', url: 'https://learn.microsoft.com/en-us/windows-hardware/manufacture/desktop/dism-driver-servicing-command-line-options-s14', source: 'Microsoft Learn' },
+        { title: 'Uninstall or Remove Apps and Programs in Windows — Microsoft', url: 'https://support.microsoft.com/en-us/windows/uninstall-or-remove-apps-and-programs-in-windows-4b55f974-2cc6-2d2b-d092-5905080eaf98', source: 'Microsoft Support' }
+      ]
+    },
+    ch8: {
+      image: 'assets/lessons/ch8.svg',
+      caption: 'แผนภาพที่ 8 : การแบ่งพาร์ติชันด้วย Disk Management, การโคลนดิสก์ 1:1 และรายการตรวจสอบ QC Report',
+      references: [
+        { title: 'Overview of Disk Management & Partitioning — Microsoft Learn', url: 'https://learn.microsoft.com/en-us/windows-server/storage/disk-management/overview-of-disk-management', source: 'Microsoft Learn' },
+        { title: 'Shrink a Basic Volume in Windows — Microsoft Learn', url: 'https://learn.microsoft.com/en-us/windows-server/storage/disk-management/shrink-a-basic-volume', source: 'Microsoft Learn' },
+        { title: 'Clonezilla — Open-Source Partition & Disk Imaging/Cloning', url: 'https://clonezilla.org/', source: 'Clonezilla' }
+      ]
+    },
+    ch9: {
+      image: 'assets/lessons/ch9.svg',
+      caption: 'แผนภาพที่ 9 : ตารางรหัสเสียงแจ้งเตือน BIOS (POST Beep Codes) และขั้นตอนรับมือไวรัสเรียกค่าไถ่ (Ransomware)',
+      references: [
+        { title: 'Stay Protected with Windows Security (Microsoft Defender)', url: 'https://support.microsoft.com/en-us/windows/stay-protected-with-windows-security-2ae0363d-0ada-c064-8b56-6a39afb6a963', source: 'Microsoft Support' },
+        { title: 'Help Protect Your PC with Microsoft Defender Offline Scan', url: 'https://support.microsoft.com/en-us/windows/help-protect-my-pc-with-microsoft-defender-offline-9306d528-64bf-4668-5b80-ff533f183d6c', source: 'Microsoft Support' },
+        { title: 'คำแนะนำด้านความมั่นคงปลอดภัยไซเบอร์และรับมือ Ransomware — NCSA / ThaiCERT', url: 'https://www.ncsa.or.th/', source: 'สกมช. (NCSA)' }
+      ]
+    },
+    ch10: {
+      image: 'assets/lessons/ch10.svg',
+      caption: 'แผนภาพที่ 10 : กฎสำรองข้อมูล 3-2-1 Backup Rule, การบำรุงรักษาเชิงป้องกัน (PM) และแผนอัปเกรดเครื่องเก่า',
+      references: [
+        { title: 'Back Up Your Windows PC & File History — Microsoft Support', url: 'https://support.microsoft.com/en-us/windows/back-up-your-windows-pc-87a81f8a-78fa-456e-b521-ac0560e32338', source: 'Microsoft Support' },
+        { title: 'Defragment & Optimize (TRIM) Your Windows Drive — Microsoft', url: 'https://support.microsoft.com/en-us/windows/defragment-your-windows-10-pc-048aefac-7f1f-4632-d48a-9700c4ec702a', source: 'Microsoft Support' },
+        { title: '3-2-1 Backup Strategy Guide — CISA Cybersecurity Guidance', url: 'https://www.cisa.gov/stopransomware', source: 'CISA' }
+      ]
+    }
+  };
+
   return {
     CHAPTERS,
     CHAPTER_QUIZZES,
-    WORKSHEETS
+    WORKSHEETS,
+    CHAPTER_RESOURCES
   };
 })();

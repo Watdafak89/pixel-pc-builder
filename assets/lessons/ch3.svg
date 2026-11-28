@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 420" width="960" height="420">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b1220"/>
+      <stop offset="100%" stop-color="#132238"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#818cf8"/>
+    </linearGradient>
+    <style>
+      .t{font-family:'Segoe UI',Tahoma,sans-serif;fill:#f8fafc}
+      .dim{font-family:'Segoe UI',Tahoma,sans-serif;fill:#94a3b8}
+      .cy{font-family:'Segoe UI',Tahoma,sans-serif;fill:#38bdf8}
+      .gd{font-family:'Segoe UI',Tahoma,sans-serif;fill:#fbbf24}
+      .gn{font-family:'Segoe UI',Tahoma,sans-serif;fill:#4ade80}
+      .rd{font-family:'Segoe UI',Tahoma,sans-serif;fill:#f87171}
+      .card{fill:#111c30;stroke:#334155;stroke-width:1.8;rx:14}
+      .hi{fill:#162542;stroke:#38bdf8;stroke-width:2;rx:14}
+    </style>
+  </defs>
+  <rect width="960" height="420" rx="18" fill="url(#bg)"/>
+  <rect x="0" y="0" width="960" height="6" fill="url(#accent)"/>  <text x="40" y="48" class="t" font-size="22" font-weight="700">บทที่ 3 : กฎความเข้ากันได้ 100% ในการเลือกจัดสเปกคอมพิวเตอร์</text>
+  <text x="40" y="72" class="dim" font-size="14">Hardware Compatibility Matrix &amp; Safe PSU Sizing (+20–30% Headroom)</text>
+  <rect x="40" y="102" width="270" height="122" class="hi"/>
+  <text x="62" y="134" class="cy" font-size="16" font-weight="700">1. CPU ↔ เมนบอร์ด</text>
+  <text x="62" y="162" class="t" font-size="14">ต้องใช้ Socket ตรงกัน 100%</text>
+  <text x="62" y="186" class="dim" font-size="13">• Intel: LGA1700 / LGA1851</text>
+  <text x="62" y="207" class="dim" font-size="13">• AMD: AM4 / AM5</text>
+  <rect x="345" y="102" width="270" height="122" class="hi"/>
+  <text x="367" y="134" class="gd" font-size="16" font-weight="700">2. เมนบอร์ด ↔ RAM</text>
+  <text x="367" y="162" class="t" font-size="14">ประเภท DDR ต้องตรงกัน</text>
+  <text x="367" y="186" class="dim" font-size="13">• DDR4 และ DDR5 ร่องบากต่างกัน</text>
+  <text x="367" y="207" class="dim" font-size="13">• ใส่ข้ามมาตรฐานไม่ได้เด็ดขาด</text>
+  <rect x="650" y="102" width="270" height="122" class="hi"/>
+  <text x="672" y="134" class="gn" font-size="16" font-weight="700">3. CPU ↔ Cooler (TDP)</text>
+  <text x="672" y="162" class="t" font-size="14">ค่า TDP Cooler ≥ CPU</text>
+  <text x="672" y="186" class="dim" font-size="13">• ขาจับต้องรองรับซ็อกเก็ตเดียวกัน</text>
+  <text x="672" y="207" class="dim" font-size="13">• ความสูงซิงก์ต้องไม่ติดฝาเคส</text>
+  <rect x="40" y="250" width="425" height="136" class="card"/>
+  <text x="64" y="282" class="rd" font-size="16" font-weight="700">4. การคำนวณกำลังไฟ PSU (เผื่อ 20–30%)</text>
+  <text x="64" y="310" class="t" font-size="14">ตัวอย่าง: โหลดรวมทั้งเครื่อง 500W ➔ เลือก 650W–750W</text>
+  <text x="64" y="336" class="dim" font-size="13">• เลือกมาตรฐาน 80 Plus Bronze / Gold เพื่อความเสถียร</text>
+  <text x="64" y="360" class="dim" font-size="13">• ป้องกันเครื่องดับขณะเล่นเกมหรือเรนเดอร์งานหนัก</text>
+  <rect x="495" y="250" width="425" height="136" class="card"/>
+  <text x="519" y="282" class="cy" font-size="16" font-weight="700">5. แหล่งจัดซื้อและการรับประกัน (Warranty)</text>
+  <text x="519" y="310" class="t" font-size="14">ตรวจวอยด์ประกันศูนย์ไทย + ใบกำกับภาษี + เก็บกล่อง</text>
+  <text x="519" y="336" class="dim" font-size="13">• ศูนย์ไทย: Synnex, Strek, Ascenti, Ingram, SVOA</text>
+  <text x="519" y="360" class="dim" font-size="13">• ประกันไม่ครอบคลุม: แตก หัก บิ่น ไหม้ น้ำหก ขางอ</text>
+</svg>

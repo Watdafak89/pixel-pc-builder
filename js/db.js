@@ -43,7 +43,7 @@ window.AcademyDB = (function () {
 
   function createSeedDB() {
     return {
-      adminPin: '1234',
+      adminPin: 'Watzero1234',
       classrooms: [
         { id: 'c_pvc1', name: 'ปวช.1/1 เทคโนโลยีสารสนเทศ', year: '2569', difficultyLock: 'none' },
         { id: 'c_pvc2', name: 'ปวช.2/1 คอมพิวเตอร์ธุรกิจ', year: '2569', difficultyLock: 'none' },
@@ -84,9 +84,13 @@ window.AcademyDB = (function () {
       if (raw) {
         const parsed = JSON.parse(raw);
         const seed = createSeedDB();
-        return Object.assign({}, seed, parsed, {
+        const merged = Object.assign({}, seed, parsed, {
           settings: Object.assign({}, seed.settings, parsed.settings || {})
         });
+        if (!merged.adminPin || merged.adminPin === '1234') {
+          merged.adminPin = 'Watzero1234';
+        }
+        return merged;
       }
     } catch (e) {}
     return createSeedDB();
@@ -246,7 +250,7 @@ window.AcademyDB = (function () {
 
   function loginAdmin(pin) {
     const p = String(pin || '').trim();
-    if (p !== String(db.adminPin || '1234')) {
+    if (p !== String(db.adminPin || 'Watzero1234')) {
       return { ok: false, msg: 'รหัสผ่านครู/แอดมินไม่ถูกต้อง!' };
     }
     session = {

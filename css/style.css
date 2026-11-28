@@ -1756,3 +1756,76 @@ body.crt-on .crt-overlay {
     color: #0369a1 !important;
   }
 }
+
+/* ==================== LESSON DIAGRAMS & REFERENCE LINKS ==================== */
+.reader-figure {
+  margin: 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(15, 23, 42, 0.72);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  text-align: center;
+}
+
+.reader-diagram-img {
+  width: 100%;
+  max-height: 430px;
+  object-fit: contain;
+  border-radius: 10px;
+  display: block;
+  margin: 0 auto;
+}
+
+.reader-caption {
+  margin-top: 10px;
+  font-size: 13.5px;
+  color: var(--cyan);
+  font-weight: 600;
+}
+
+.reader-refs-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.reader-ref-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: rgba(30, 41, 59, 0.7);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 14.5px;
+  transition: border-color 0.2s ease, transform 0.15s ease, background 0.2s ease;
+}
+
+.reader-ref-link:hover {
+  border-color: var(--cyan);
+  background: rgba(56, 189, 248, 0.12);
+  transform: translateY(-1px);
+}
+
+.reader-ref-badge {
+  flex-shrink: 0;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  background: rgba(56, 189, 248, 0.18);
+  color: var(--cyan);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.reader-ref-title {
+  flex: 1;
+}
+
+.reader-ref-arrow {
+  color: var(--gold);
+  font-weight: 700;
+}
