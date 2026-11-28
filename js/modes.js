@@ -276,7 +276,7 @@ window.Modes = (function () {
       card.className = 'encyc-card px-box';
       card.innerHTML = `
         <div class="encyc-head">
-          <canvas class="pixel-canvas encyc-sprite" width="48" height="48"></canvas>
+          <canvas class="hd-canvas encyc-sprite" width="96" height="96"></canvas>
           <div>
             <h3>${item.title}</h3>
             <div class="encyc-role">${item.role}</div>

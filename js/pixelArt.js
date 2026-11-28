@@ -1,253 +1,358 @@
 /* =========================================================
-   PIXEL ART ENGINE — 16-BIT SPRITES & WORKBENCH RENDERER
+   HD 2D GRAPHICS ENGINE — MODERN SMOOTH VECTOR & WORKBENCH RENDERER
    ========================================================= */
 window.PixelArt = (function () {
-  // Helper: draw integer pixel rect
-  function px(ctx, x, y, w, h, color) {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.floor(x), Math.floor(y), Math.floor(w), Math.floor(h));
+  // Smooth rounded rectangle helper
+  function rrect(ctx, x, y, w, h, r = 3) {
+    const rad = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + rad, y);
+    ctx.arcTo(x + w, y, x + w, y + h, rad);
+    ctx.arcTo(x + w, y + h, x, y + h, rad);
+    ctx.arcTo(x, y + h, x, y, rad);
+    ctx.arcTo(x, y, x + w, y, rad);
+    ctx.closePath();
   }
 
-  // Helper: draw pixel border rect
-  function box(ctx, x, y, w, h, fill, border, hi, sh) {
-    px(ctx, x, y, w, h, border);
-    px(ctx, x + 1, y + 1, w - 2, h - 2, fill);
-    if (hi) {
-      px(ctx, x + 1, y + 1, w - 2, 1, hi);
-      px(ctx, x + 1, y + 1, 1, h - 2, hi);
+  function fillRound(ctx, x, y, w, h, r, fill, stroke = null, lw = 1) {
+    rrect(ctx, x, y, w, h, r);
+    if (fill) {
+      ctx.fillStyle = fill;
+      ctx.fill();
     }
-    if (sh) {
-      px(ctx, x + 1, y + h - 2, w - 2, 1, sh);
-      px(ctx, x + w - 2, y + 1, 1, h - 2, sh);
+    if (stroke) {
+      ctx.strokeStyle = stroke;
+      ctx.lineWidth = lw;
+      ctx.stroke();
     }
   }
 
-  // Helper: rainbow pixel color
-  function rgbColor(tick, offset = 0) {
-    const palette = ['#ff4d6d', '#fb923c', '#facc15', '#4ade80', '#38bdf8', '#a78bfa', '#f472b6'];
-    return palette[Math.floor((tick / 10 + offset)) % palette.length];
+  // Smooth HSL RGB wave color
+  function rgbColor(tick, offset = 0, sat = 90, light = 62) {
+    const hue = (tick * 2.2 + offset * 28) % 360;
+    return `hsl(${hue}, ${sat}%, ${light}%)`;
   }
 
-  // Helper: pixel spinning fan (drawn inside a square)
-  function drawPixelFan(ctx, x, y, size, tick, spinning, rgb = false, accent = '#4deeea') {
-    const cx = Math.floor(x + size / 2);
-    const cy = Math.floor(y + size / 2);
-    const r = Math.floor(size / 2) - 1;
-    // Outer frame
-    box(ctx, x, y, size, size, '#151824', '#090b12', '#353c54', '#0d1018');
-    // Circular cavity (octagonal pixel circle)
-    px(ctx, x + 3, y + 2, size - 6, size - 4, '#0c0e17');
-    px(ctx, x + 2, y + 3, size - 4, size - 6, '#0c0e17');
+  // Smooth aerodynamic rotating fan
+  function drawSmoothFan(ctx, x, y, size, tick, spinning, rgb = false, accent = '#22d3ee') {
+    const cx = x + size / 2;
+    const cy = y + size / 2;
+    const r = size / 2;
 
-    // RGB Ring
+    // Outer housing
+    const frameGrad = ctx.createLinearGradient(x, y, x + size, y + size);
+    frameGrad.addColorStop(0, '#27324a');
+    frameGrad.addColorStop(1, '#111827');
+    fillRound(ctx, x, y, size, size, size * 0.16, frameGrad, '#334155', 0.8);
+
+    // Inner circular cavity
+    ctx.beginPath();
+    ctx.arc(cx, cy, r - 1.6, 0, Math.PI * 2);
+    ctx.fillStyle = '#090e1a';
+    ctx.fill();
+
+    // RGB LED Ring
     if (rgb && spinning) {
       const col = rgbColor(tick, x);
-      px(ctx, x + 3, y + 2, size - 6, 1, col);
-      px(ctx, x + 3, y + size - 3, size - 6, 1, col);
-      px(ctx, x + 2, y + 3, 1, size - 6, col);
-      px(ctx, x + size - 3, y + 3, 1, size - 6, col);
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, r - 1.5, 0, Math.PI * 2);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 1.6;
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 6;
+      ctx.stroke();
+      ctx.restore();
     }
 
-    // Blades (4-frame crisp pixel rotation)
-    const phase = spinning ? Math.floor(tick / 2) % 4 : 0;
-    const bladeCol = spinning ? (rgb ? '#cbd5e1' : '#64748b') : '#475569';
-    const bladeHi = spinning ? '#94a3b8' : '#64748b';
-    const len = Math.max(3, r - 2);
-
-    if (phase === 0 || phase === 2) {
-      // Cross blades (+ or X)
-      if (phase === 0) {
-        px(ctx, cx - 1, cy - len, 2, len * 2 + 1, bladeCol);
-        px(ctx, cx - len, cy - 1, len * 2 + 1, 2, bladeCol);
-        px(ctx, cx, cy - len, 1, len, bladeHi);
-      } else {
-        for (let i = -len + 1; i <= len - 1; i++) {
-          px(ctx, cx + i, cy + i, 2, 2, bladeCol);
-          px(ctx, cx + i, cy - i, 2, 2, bladeCol);
-        }
-      }
-    } else {
-      // Diagonal offset blades
-      const dir = phase === 1 ? 1 : -1;
-      for (let i = -len + 1; i <= len - 1; i++) {
-        px(ctx, cx + i, cy + Math.round(i * 0.5 * dir), 2, 2, bladeCol);
-        px(ctx, cx - Math.round(i * 0.5 * dir), cy + i, 2, 2, bladeHi);
-      }
+    // 7 Curved Aerodynamic Blades
+    const angle = spinning ? (tick * 0.24) : 0.3;
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(angle);
+    const bladeCount = 7;
+    const bladeR = r - 2.6;
+    for (let i = 0; i < bladeCount; i++) {
+      ctx.rotate((Math.PI * 2) / bladeCount);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(bladeR * 0.45, -bladeR * 0.42, bladeR, -bladeR * 0.1);
+      ctx.quadraticCurveTo(bladeR * 0.65, bladeR * 0.22, 0, 0);
+      ctx.fillStyle = spinning ? (rgb ? 'rgba(203, 213, 225, 0.82)' : 'rgba(148, 163, 184, 0.78)') : '#475569';
+      ctx.fill();
     }
+    ctx.restore();
 
-    // Hub
-    px(ctx, cx - 2, cy - 2, 5, 5, '#1e293b');
-    px(ctx, cx - 1, cy - 1, 3, 3, spinning ? accent : '#475569');
+    // Center Hub
+    const hubGrad = ctx.createRadialGradient(cx - 1, cy - 1, 0.5, cx, cy, r * 0.34);
+    hubGrad.addColorStop(0, spinning ? accent : '#64748b');
+    hubGrad.addColorStop(1, '#1e293b');
+    ctx.beginPath();
+    ctx.arc(cx, cy, Math.max(2.2, r * 0.3), 0, Math.PI * 2);
+    ctx.fillStyle = hubGrad;
+    ctx.fill();
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 0.7;
+    ctx.stroke();
   }
 
-  // Stepped pixel cable curve (Manhattan / diagonal steps)
-  function drawPixelCable(ctx, points, color, highlight, width = 2) {
-    for (let i = 0; i < points.length - 1; i++) {
-      let [x0, y0] = points[i];
-      let [x1, y1] = points[i + 1];
-      const dx = Math.abs(x1 - x0);
-      const dy = Math.abs(y1 - y0);
-      const sx = x0 < x1 ? 1 : -1;
-      const sy = y0 < y1 ? 1 : -1;
-      let err = dx - dy;
-      while (true) {
-        px(ctx, x0, y0, width, width, '#08090f');
-        px(ctx, x0, y0, width, Math.max(1, width - 1), color);
-        if (highlight && (x0 + y0) % 4 === 0) {
-          px(ctx, x0, y0, 1, 1, highlight);
-        }
-        if (x0 === x1 && y0 === y1) break;
-        const e2 = 2 * err;
-        if (e2 > -dy) { err -= dy; x0 += sx; }
-        if (e2 < dx) { err += dx; y0 += sy; }
+  // Smooth curved Bezier braided cable
+  function drawSmoothCable(ctx, points, color, stripe, width = 3) {
+    if (points.length < 2) return;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const tracePath = () => {
+      ctx.beginPath();
+      ctx.moveTo(points[0][0], points[0][1]);
+      for (let i = 1; i < points.length - 1; i++) {
+        const xc = (points[i][0] + points[i + 1][0]) / 2;
+        const yc = (points[i][1] + points[i + 1][1]) / 2;
+        ctx.quadraticCurveTo(points[i][0], points[i][1], xc, yc);
       }
+      const last = points[points.length - 1];
+      ctx.lineTo(last[0], last[1]);
+    };
+
+    // Dark outline shadow
+    tracePath();
+    ctx.strokeStyle = '#050811';
+    ctx.lineWidth = width + 2;
+    ctx.stroke();
+
+    // Main cable body
+    tracePath();
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+
+    // Accent braided sheen
+    if (stripe) {
+      tracePath();
+      ctx.strokeStyle = stripe;
+      ctx.lineWidth = Math.max(0.9, width * 0.35);
+      ctx.setLineDash([3, 3]);
+      ctx.stroke();
     }
+    ctx.restore();
   }
 
-  // ==================== ICON SPRITE RENDERER (for UI cards & inventory) ====================
+  // ==================== HD 2D HARDWARE ICON SPRITE RENDERER ====================
   function drawIconSprite(canvas, type, tick = 0) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    const w = canvas.width;
-    const h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
+    ctx.imageSmoothingEnabled = true;
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
 
-    // Draw on virtual 24x24 grid scaled cleanly to canvas size
-    const s = Math.max(1, Math.floor(Math.min(w, h) / 24));
-    const ox = Math.floor((w - 24 * s) / 2);
-    const oy = Math.floor((h - 24 * s) / 2);
-    const P = (x, y, rw, rh, col) => px(ctx, ox + x * s, oy + y * s, rw * s, rh * s, col);
+    ctx.save();
+    // Draw in normalized 100x100 vector space scaled cleanly to canvas size
+    ctx.scale(W / 100, H / 100);
 
     if (type === 'logo' || type === 'pc') {
-      P(3, 2, 18, 20, '#0b0912');
-      P(4, 3, 16, 18, '#262d47');
-      P(5, 4, 10, 13, '#111626');
-      P(6, 5, 8, 8, '#1e293b');
-      P(8, 7, 4, 4, '#38bdf8');
-      P(6, 14, 9, 2, '#4ade80');
-      P(16, 4, 3, 16, '#181e30');
-      P(17, 6, 1, 3, '#4deeea');
-      P(17, 11, 1, 3, '#a78bfa');
-      P(17, 16, 1, 2, '#fbbf24');
-      P(5, 18, 10, 2, '#0f172a');
+      const g = ctx.createLinearGradient(14, 10, 86, 90);
+      g.addColorStop(0, '#334155');
+      g.addColorStop(1, '#0f172a');
+      fillRound(ctx, 16, 8, 68, 84, 9, g, '#38bdf8', 2);
+      fillRound(ctx, 22, 15, 42, 56, 5, '#090e1a', '#1e293b', 1.5);
+      // Motherboard inside
+      fillRound(ctx, 26, 20, 32, 34, 3, '#1e293b', '#334155', 1);
+      drawSmoothFan(ctx, 31, 24, 15, tick, true, true, '#22d3ee');
+      // GPU bar
+      fillRound(ctx, 26, 56, 34, 10, 3, '#1e293b', '#4ade80', 1.5);
+      // Front RGB fans
+      drawSmoothFan(ctx, 67, 17, 13, tick, true, true, '#38bdf8');
+      drawSmoothFan(ctx, 67, 36, 13, tick, true, true, '#a78bfa');
+      drawSmoothFan(ctx, 67, 55, 13, tick, true, true, '#f472b6');
+      // PSU shroud
+      fillRound(ctx, 22, 74, 56, 12, 4, '#0f172a', '#334155', 1);
+      fillRound(ctx, 28, 78, 22, 4, 2, '#fbbf24');
+      ctx.restore();
       return;
     }
 
     if (type === 'mb') {
-      P(2, 2, 20, 20, '#0b0912');
-      P(3, 3, 18, 18, '#1e293b');
-      P(4, 4, 3, 7, '#64748b'); // I/O
-      P(8, 5, 6, 6, '#334155'); // socket
-      P(9, 6, 4, 4, '#fbbf24');
-      P(16, 4, 1, 8, '#38bdf8'); // RAM slots
-      P(18, 4, 1, 8, '#38bdf8');
-      P(5, 14, 12, 2, '#94a3b8'); // PCIe
-      P(5, 17, 8, 2, '#475569');
-      P(16, 15, 4, 4, '#0ea5e9'); // chipset
-      P(10, 12, 5, 1, '#4ade80'); // trace
+      const bg = ctx.createLinearGradient(10, 10, 90, 90);
+      bg.addColorStop(0, '#1e293b');
+      bg.addColorStop(1, '#0f172a');
+      fillRound(ctx, 10, 10, 80, 80, 8, bg, '#38bdf8', 2);
+      // Traces
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.moveTo(26, 56); ctx.lineTo(62, 56); ctx.lineTo(74, 44);
+      ctx.moveTo(26, 62); ctx.lineTo(56, 62);
+      ctx.stroke();
+      // Rear I/O + VRM
+      fillRound(ctx, 15, 16, 12, 32, 3, '#475569', '#94a3b8', 1);
+      // CPU Socket
+      fillRound(ctx, 32, 20, 26, 26, 4, '#334155', '#94a3b8', 1.5);
+      fillRound(ctx, 36, 24, 18, 18, 2, '#ca8a04');
+      // RAM Slots
+      for (let i = 0; i < 4; i++) {
+        fillRound(ctx, 64 + i * 5.5, 17, 3.2, 32, 1.5, i % 2 === 1 ? '#38bdf8' : '#334155');
+      }
+      // PCIe Slot
+      fillRound(ctx, 18, 64, 48, 7, 2, '#020617', '#cbd5e1', 1.8);
+      fillRound(ctx, 18, 76, 30, 5, 2, '#020617', '#64748b', 1);
+      // Chipset Heatsink
+      const chG = ctx.createLinearGradient(68, 62, 85, 82);
+      chG.addColorStop(0, '#0ea5e9');
+      chG.addColorStop(1, '#1d4ed8');
+      fillRound(ctx, 68, 64, 17, 18, 4, chG, '#7dd3fc', 1);
+      ctx.restore();
       return;
     }
 
     if (type === 'cpu') {
-      P(4, 4, 16, 16, '#0b0912');
-      P(5, 5, 14, 14, '#15803d'); // green PCB
-      P(7, 7, 10, 10, '#cbd5e1'); // IHS
-      P(8, 8, 8, 8, '#94a3b8');
-      P(9, 9, 6, 6, '#e2e8f0');
-      P(6, 17, 2, 2, '#fbbf24'); // gold triangle
-      P(10, 10, 4, 1, '#334155');
-      P(10, 12, 3, 1, '#334155');
-      // Gold pads
-      for (let i = 6; i <= 16; i += 2) {
-        P(i, 3, 1, 1, '#fbbf24');
-        P(i, 20, 1, 1, '#fbbf24');
-      }
+      // Green PCB substrate
+      fillRound(ctx, 14, 14, 72, 72, 8, '#15803d', '#4ade80', 2);
+      // Metallic IHS
+      const ihs = ctx.createLinearGradient(22, 22, 78, 78);
+      ihs.addColorStop(0, '#f1f5f9');
+      ihs.addColorStop(0.5, '#cbd5e1');
+      ihs.addColorStop(1, '#94a3b8');
+      fillRound(ctx, 23, 23, 54, 54, 7, ihs, '#475569', 2);
+      // Gold triangle corner
+      ctx.beginPath();
+      ctx.moveTo(18, 82); ctx.lineTo(28, 82); ctx.lineTo(18, 72);
+      ctx.closePath();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
+      // Engraving
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 12px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CPU', 50, 48);
+      ctx.fillStyle = '#64748b';
+      ctx.font = 'bold 8px "JetBrains Mono", monospace';
+      ctx.fillText('MULTI-CORE', 50, 60);
+      ctx.restore();
       return;
     }
 
     if (type === 'paste' || type === 'tool_paste') {
-      P(10, 2, 4, 3, '#38bdf8'); // plunger top
-      P(11, 5, 2, 3, '#94a3b8');
-      P(8, 8, 8, 10, '#0b0912');
-      P(9, 9, 6, 8, '#e2e8f0');
-      P(10, 11, 4, 5, '#64748b'); // paste inside
-      P(10, 18, 4, 2, '#475569');
-      P(11, 20, 2, 2, '#94a3b8'); // tip
-      P(11, 22, 2, 1, '#cbd5e1'); // drop
+      ctx.save();
+      ctx.translate(50, 50);
+      ctx.rotate(-0.55);
+      // Plunger
+      fillRound(ctx, -10, -42, 20, 6, 3, '#38bdf8');
+      fillRound(ctx, -3, -36, 6, 14, 2, '#94a3b8');
+      // Barrel
+      const bg = ctx.createLinearGradient(-11, -22, 11, 22);
+      bg.addColorStop(0, '#f8fafc');
+      bg.addColorStop(1, '#cbd5e1');
+      fillRound(ctx, -11, -22, 22, 42, 4, bg, '#475569', 1.8);
+      // Silver paste inside
+      fillRound(ctx, -7, -6, 14, 22, 2, '#64748b');
+      // Nozzle tip
+      fillRound(ctx, -6, 20, 12, 7, 2, '#475569');
+      fillRound(ctx, -2.5, 27, 5, 10, 2, '#94a3b8');
+      // Glossy droplet
+      ctx.beginPath();
+      ctx.arc(0, 41, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fill();
+      ctx.restore();
+      ctx.restore();
       return;
     }
 
     if (type === 'cooler') {
-      P(4, 3, 16, 18, '#0b0912');
-      P(5, 4, 14, 16, '#64748b');
-      for (let y = 5; y <= 17; y += 2) P(6, y, 12, 1, '#cbd5e1');
-      P(7, 2, 2, 2, '#ea580c'); // copper pipes
-      P(11, 2, 2, 2, '#ea580c');
-      P(15, 2, 2, 2, '#ea580c');
-      P(7, 7, 10, 10, '#1e293b');
-      P(8, 8, 8, 8, '#38bdf8');
-      P(10, 10, 4, 4, '#0f172a');
+      // Copper heatpipe tips
+      [28, 42, 58, 72].forEach((cx) => {
+        fillRound(ctx, cx - 3.5, 10, 7, 10, 3, '#ea580c', '#fdba74', 1);
+      });
+      // Fin stack
+      const finG = ctx.createLinearGradient(16, 16, 84, 84);
+      finG.addColorStop(0, '#94a3b8');
+      finG.addColorStop(1, '#475569');
+      fillRound(ctx, 16, 16, 68, 70, 7, finG, '#cbd5e1', 1.5);
+      for (let y = 22; y < 82; y += 6) {
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.fillRect(19, y, 62, 2);
+      }
+      drawSmoothFan(ctx, 24, 26, 52, tick, true, true, '#22d3ee');
+      ctx.restore();
       return;
     }
 
     if (type === 'ram') {
-      P(5, 3, 5, 18, '#0b0912');
-      P(6, 4, 3, 16, '#1e293b');
-      P(6, 4, 3, 2, '#4deeea'); // RGB top
-      P(7, 7, 1, 9, '#a78bfa');
-      P(6, 19, 3, 2, '#fbbf24'); // gold pins
-
-      P(13, 3, 5, 18, '#0b0912');
-      P(14, 4, 3, 16, '#1e293b');
-      P(14, 4, 3, 2, '#f472b6'); // RGB top
-      P(15, 7, 1, 9, '#38bdf8');
-      P(14, 19, 3, 2, '#fbbf24');
+      [22, 54].forEach((rx, idx) => {
+        fillRound(ctx, rx, 12, 24, 74, 5, '#1e293b', '#475569', 1.5);
+        // RGB light bar
+        const rgb = ctx.createLinearGradient(rx, 14, rx + 24, 30);
+        rgb.addColorStop(0, idx === 0 ? '#22d3ee' : '#a78bfa');
+        rgb.addColorStop(1, idx === 0 ? '#a78bfa' : '#f472b6');
+        fillRound(ctx, rx + 3, 14, 18, 10, 3, rgb);
+        // Heatspreader accent
+        fillRound(ctx, rx + 5, 30, 14, 42, 2, '#0f172a', '#38bdf8', 1);
+        // Gold pins
+        fillRound(ctx, rx + 2, 82, 20, 6, 1, '#fbbf24');
+      });
+      ctx.restore();
       return;
     }
 
     if (type === 'ssd') {
-      P(2, 8, 20, 8, '#0b0912');
-      P(3, 9, 18, 6, '#0f172a');
-      P(3, 10, 2, 4, '#fbbf24'); // M.2 connector
-      P(7, 10, 4, 4, '#334155'); // controller
-      P(8, 11, 2, 2, '#4deeea');
-      P(12, 10, 4, 4, '#1e293b'); // NAND
-      P(17, 10, 3, 4, '#1e293b');
-      P(20, 11, 1, 2, '#cbd5e1'); // screw notch
+      const g = ctx.createLinearGradient(8, 30, 92, 70);
+      g.addColorStop(0, '#1e293b');
+      g.addColorStop(1, '#090e1a');
+      fillRound(ctx, 8, 30, 84, 40, 6, g, '#38bdf8', 2);
+      // M.2 gold pins
+      fillRound(ctx, 8, 35, 9, 30, 2, '#fbbf24');
+      // Controller + NAND chips
+      fillRound(ctx, 24, 38, 18, 24, 3, '#334155', '#22d3ee', 1.2);
+      fillRound(ctx, 47, 38, 18, 24, 3, '#1e293b', '#475569', 1);
+      fillRound(ctx, 69, 38, 16, 24, 3, '#1e293b', '#475569', 1);
+      // Screw notch
+      ctx.beginPath();
+      ctx.arc(91, 50, 4, 0, Math.PI * 2);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fill();
+      ctx.restore();
       return;
     }
 
     if (type === 'gpu') {
-      P(2, 6, 20, 12, '#0b0912');
-      P(3, 7, 18, 10, '#1e293b');
-      P(3, 7, 18, 2, '#4ade80'); // accent bar
-      // 2 pixel fans
-      P(5, 10, 6, 6, '#0f172a');
-      P(7, 12, 2, 2, '#4deeea');
-      P(13, 10, 6, 6, '#0f172a');
-      P(15, 12, 2, 2, '#4deeea');
-      P(4, 17, 10, 2, '#fbbf24'); // PCIe gold edge
+      const g = ctx.createLinearGradient(8, 24, 92, 76);
+      g.addColorStop(0, '#334155');
+      g.addColorStop(1, '#0f172a');
+      fillRound(ctx, 8, 24, 84, 48, 8, g, '#64748b', 2);
+      // Glowing accent bar
+      fillRound(ctx, 14, 27, 72, 5, 2.5, '#4ade80');
+      // Dual axial fans
+      drawSmoothFan(ctx, 16, 36, 30, tick, true, false, '#22d3ee');
+      drawSmoothFan(ctx, 54, 36, 30, tick, true, false, '#22d3ee');
+      // PCIe gold edge
+      fillRound(ctx, 20, 72, 46, 6, 2, '#fbbf24');
+      ctx.restore();
       return;
     }
 
     if (type === 'psu') {
-      P(2, 5, 20, 14, '#0b0912');
-      P(3, 6, 18, 12, '#1e293b');
-      P(5, 8, 8, 8, '#0f172a'); // fan grille
-      P(7, 10, 4, 4, '#475569');
-      P(15, 8, 5, 3, '#fbbf24'); // 80+ label
-      P(15, 13, 4, 3, '#f43f5e'); // power switch
+      const g = ctx.createLinearGradient(10, 20, 90, 80);
+      g.addColorStop(0, '#27324a');
+      g.addColorStop(1, '#0f172a');
+      fillRound(ctx, 10, 20, 80, 60, 8, g, '#475569', 2);
+      drawSmoothFan(ctx, 18, 28, 42, tick, false, false, '#94a3b8');
+      // 80+ Gold badge
+      fillRound(ctx, 66, 28, 18, 16, 4, '#fbbf24', '#fef08a', 1);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 9px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('80+', 75, 39);
+      // Red power switch
+      fillRound(ctx, 68, 54, 14, 18, 3, '#e11d48', '#fda4af', 1);
+      ctx.restore();
       return;
     }
 
     if (type === 'fans') {
-      P(4, 4, 16, 16, '#0b0912');
-      P(5, 5, 14, 14, '#1e293b');
-      P(6, 6, 12, 12, '#0f172a');
-      P(11, 6, 2, 12, '#4deeea');
-      P(6, 11, 12, 2, '#4deeea');
-      P(10, 10, 4, 4, '#fbbf24');
+      drawSmoothFan(ctx, 14, 14, 72, tick, true, true, '#22d3ee');
+      ctx.restore();
       return;
     }
 
@@ -256,186 +361,358 @@ window.PixelArt = (function () {
         : type === 'cable_cpu' ? '#38bdf8'
         : type === 'cable_gpu' ? '#4ade80'
         : '#f472b6';
-      P(3, 8, 5, 8, '#0b0912');
-      P(4, 9, 3, 6, '#475569');
-      P(8, 10, 8, 4, col);
-      P(16, 8, 5, 8, '#0b0912');
-      P(17, 9, 3, 6, '#fbbf24');
+      drawSmoothCable(ctx, [[16, 65], [38, 28], [64, 72], [84, 35]], '#1e293b', col, 8);
+      fillRound(ctx, 8, 54, 16, 22, 4, '#334155', col, 2);
+      fillRound(ctx, 76, 24, 16, 22, 4, '#334155', col, 2);
+      ctx.restore();
       return;
     }
 
     if (type === 'bios') {
-      P(2, 3, 20, 15, '#0b0912');
-      P(3, 4, 18, 13, '#1d4ed8');
-      P(4, 5, 16, 2, '#93c5fd');
-      P(5, 9, 10, 1, '#ffffff');
-      P(5, 11, 13, 1, '#4ade80');
-      P(5, 13, 8, 1, '#fbbf24');
-      P(9, 18, 6, 2, '#475569');
-      P(6, 20, 12, 2, '#64748b');
+      fillRound(ctx, 10, 14, 80, 56, 7, '#1e293b', '#64748b', 2);
+      const sg = ctx.createLinearGradient(15, 19, 85, 65);
+      sg.addColorStop(0, '#1d4ed8');
+      sg.addColorStop(1, '#0f172a');
+      fillRound(ctx, 15, 19, 70, 46, 4, sg);
+      ctx.fillStyle = '#4ade80';
+      ctx.font = 'bold 12px "JetBrains Mono", monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('UEFI BIOS', 50, 44);
+      fillRound(ctx, 25, 51, 50, 5, 2.5, '#38bdf8');
+      // Stand
+      fillRound(ctx, 42, 70, 16, 12, 2, '#475569');
+      fillRound(ctx, 28, 82, 44, 6, 3, '#64748b');
+      ctx.restore();
       return;
     }
+
+    ctx.restore();
   }
 
-  // ==================== Prof.Watcharapong PIXEL PORTRAIT ====================
+  // ==================== Prof.Watcharapong MODERN 2D ILLUSTRATED PORTRAIT ====================
   function drawMentor(canvas, mood = 'guide', tick = 0) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const s = Math.floor(canvas.width / 16);
-    const P = (x, y, w, h, c) => px(ctx, x * s, y * s, w * s, h * s, c);
+    ctx.imageSmoothingEnabled = true;
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
 
-    // BG
-    P(0, 0, 16, 16, '#141122');
-    // Hair
-    P(4, 1, 8, 3, '#3b2f5c');
-    P(3, 2, 10, 3, '#4c3d75');
-    P(10, 1, 2, 1, '#7c6aad');
-    // Face
-    P(4, 4, 8, 7, '#fcd5b5');
-    P(3, 6, 1, 2, '#f5b889');
-    P(12, 6, 1, 2, '#f5b889');
-    // Glasses
-    const blink = (tick % 120) > 114;
-    P(4, 6, 3, 3, '#0f172a');
-    P(9, 6, 3, 3, '#0f172a');
-    P(7, 7, 2, 1, '#0f172a');
+    ctx.save();
+    ctx.scale(W / 100, H / 100);
+
+    // Soft studio radial backdrop
+    const bg = ctx.createRadialGradient(50, 42, 8, 50, 50, 56);
+    bg.addColorStop(0, '#1e3a5f');
+    bg.addColorStop(1, '#0b1120');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 100, 100);
+
+    // Shoulders & Lab Coat
+    const coat = ctx.createLinearGradient(15, 68, 85, 100);
+    coat.addColorStop(0, '#f8fafc');
+    coat.addColorStop(1, '#cbd5e1');
+    ctx.beginPath();
+    ctx.moveTo(14, 100);
+    ctx.quadraticCurveTo(18, 70, 50, 68);
+    ctx.quadraticCurveTo(82, 70, 86, 100);
+    ctx.closePath();
+    ctx.fillStyle = coat;
+    ctx.fill();
+
+    // Inner dark shirt & cyan tie
+    ctx.beginPath();
+    ctx.moveTo(39, 70); ctx.lineTo(61, 70); ctx.lineTo(54, 100); ctx.lineTo(46, 100);
+    ctx.closePath();
+    ctx.fillStyle = '#1e293b';
+    ctx.fill();
+    ctx.beginPath();
+    ctx.moveTo(47, 72); ctx.lineTo(53, 72); ctx.lineTo(55, 96); ctx.lineTo(50, 100); ctx.lineTo(45, 96);
+    ctx.closePath();
+    ctx.fillStyle = '#22d3ee';
+    ctx.fill();
+
+    // Neck
+    fillRound(ctx, 43, 58, 14, 16, 5, '#f2be99');
+
+    // Head
+    const skin = ctx.createRadialGradient(45, 38, 5, 50, 44, 28);
+    skin.addColorStop(0, '#fde2c8');
+    skin.addColorStop(1, '#f3bf98');
+    ctx.beginPath();
+    ctx.ellipse(50, 44, 22, 25, 0, 0, Math.PI * 2);
+    ctx.fillStyle = skin;
+    ctx.fill();
+
+    // Ears
+    ctx.beginPath();
+    ctx.ellipse(27, 45, 4, 6, 0, 0, Math.PI * 2);
+    ctx.ellipse(73, 45, 4, 6, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#f3bf98';
+    ctx.fill();
+
+    // Styled modern hair
+    const hair = ctx.createLinearGradient(25, 14, 75, 42);
+    hair.addColorStop(0, '#334155');
+    hair.addColorStop(1, '#1e293b');
+    ctx.beginPath();
+    ctx.moveTo(26, 42);
+    ctx.quadraticCurveTo(24, 16, 50, 15);
+    ctx.quadraticCurveTo(76, 16, 74, 42);
+    ctx.quadraticCurveTo(68, 28, 50, 27);
+    ctx.quadraticCurveTo(34, 28, 26, 42);
+    ctx.closePath();
+    ctx.fillStyle = hair;
+    ctx.fill();
+
+    // Eyes (smooth blink)
+    const blink = (tick % 130) > 124;
     if (!blink) {
-      P(5, 7, 2, 1, '#4deeea');
-      P(10, 7, 2, 1, '#4deeea');
+      [40, 60].forEach((ex) => {
+        ctx.beginPath();
+        ctx.arc(ex, 44, 3.3, 0, Math.PI * 2);
+        ctx.fillStyle = '#0f172a';
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(ex - 1, 42.8, 1.2, 0, Math.PI * 2);
+        ctx.fillStyle = '#ffffff';
+        ctx.fill();
+      });
     } else {
-      P(5, 7, 2, 1, '#fcd5b5');
-      P(10, 7, 2, 1, '#fcd5b5');
+      ctx.strokeStyle = '#0f172a';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(36, 44); ctx.lineTo(44, 44);
+      ctx.moveTo(56, 44); ctx.lineTo(64, 44);
+      ctx.stroke();
     }
+
+    // Sleek glasses with cyan lens sheen
+    fillRound(ctx, 31, 38, 17, 12, 4, 'rgba(34, 211, 238, 0.14)', '#0f172a', 2);
+    fillRound(ctx, 52, 38, 17, 12, 4, 'rgba(34, 211, 238, 0.14)', '#0f172a', 2);
+    ctx.strokeStyle = '#0f172a';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(48, 43); ctx.lineTo(52, 43);
+    ctx.stroke();
+
     // Mouth by mood
+    ctx.lineCap = 'round';
     if (mood === 'celebrate' || mood === 'happy') {
-      P(6, 9, 4, 1, '#9f1239');
-      P(7, 10, 2, 1, '#fb7185');
+      ctx.beginPath();
+      ctx.arc(50, 54, 7, 0.15 * Math.PI, 0.85 * Math.PI);
+      ctx.fillStyle = '#e11d48';
+      ctx.fill();
+      ctx.strokeStyle = '#881337';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
     } else if (mood === 'warn') {
-      P(6, 9, 4, 1, '#f43f5e');
-      P(13, 2, 2, 4, '#fbbf24'); // exclamation
-      P(13, 7, 2, 1, '#fbbf24');
+      ctx.beginPath();
+      ctx.arc(50, 60, 5, 1.15 * Math.PI, 1.85 * Math.PI);
+      ctx.strokeStyle = '#e11d48';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
+      // Alert badge
+      fillRound(ctx, 76, 12, 16, 22, 6, '#f59e0b', '#fef08a', 1.5);
+      ctx.fillStyle = '#0f172a';
+      ctx.font = 'bold 16px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('!', 84, 29);
     } else {
-      P(7, 9, 2, 1, '#9a5b3b');
+      ctx.beginPath();
+      ctx.arc(50, 53, 6, 0.2 * Math.PI, 0.8 * Math.PI);
+      ctx.strokeStyle = '#9a5b3b';
+      ctx.lineWidth = 2.2;
+      ctx.stroke();
     }
-    // Lab coat + tie
-    P(3, 11, 10, 5, '#e2e8f0');
-    P(6, 11, 4, 5, '#1e293b');
-    P(7, 11, 2, 4, '#38bdf8'); // cyan tie
-    P(4, 13, 2, 1, '#94a3b8'); // pocket
+
+    ctx.restore();
   }
 
-  // ==================== CLIENT PIXEL AVATARS ====================
+  // ==================== CLIENT MODERN 2D AVATARS ====================
   function drawClientAvatar(canvas, type = 'student') {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    const s = Math.floor(canvas.width / 16);
-    const P = (x, y, w, h, c) => px(ctx, x * s, y * s, w * s, h * s, c);
+    ctx.imageSmoothingEnabled = true;
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.scale(W / 100, H / 100);
 
     const presets = {
-      student: { bg: '#1e1b33', hair: '#271c19', shirt: '#38bdf8', acc: '#f472b6' },
-      gamer: { bg: '#141d2e', hair: '#7c3aed', shirt: '#10b981', acc: '#fbbf24' },
-      teacher: { bg: '#1f2438', hair: '#334155', shirt: '#f59e0b', acc: '#e2e8f0' },
-      creator: { bg: '#281833', hair: '#e11d48', shirt: '#a855f7', acc: '#4deeea' },
-      scientist: { bg: '#0f222d', hair: '#cbd5e1', shirt: '#f8fafc', acc: '#38bdf8' }
+      student:   { bg1: '#1e3a5f', bg2: '#0f172a', hair: '#292524', shirt: '#38bdf8', acc: '#f472b6' },
+      gamer:     { bg1: '#2e1065', bg2: '#0f172a', hair: '#7c3aed', shirt: '#10b981', acc: '#fbbf24' },
+      teacher:   { bg1: '#1e293b', bg2: '#0f172a', hair: '#334155', shirt: '#f59e0b', acc: '#e2e8f0' },
+      creator:   { bg1: '#4c0519', bg2: '#0f172a', hair: '#e11d48', shirt: '#a855f7', acc: '#22d3ee' },
+      scientist: { bg1: '#0c4a6e', bg2: '#0f172a', hair: '#cbd5e1', shirt: '#f8fafc', acc: '#38bdf8' }
     };
     const p = presets[type] || presets.student;
-    P(0, 0, 16, 16, p.bg);
-    P(4, 2, 8, 3, p.hair);
-    P(3, 3, 10, 4, p.hair);
-    P(4, 5, 8, 6, '#fdd5b1');
-    // Eyes
-    P(5, 7, 2, 2, '#0f172a');
-    P(9, 7, 2, 2, '#0f172a');
-    P(5, 7, 1, 1, '#ffffff');
-    P(9, 7, 1, 1, '#ffffff');
-    // Smile
-    P(7, 9, 2, 1, '#b45309');
+
+    const bg = ctx.createRadialGradient(50, 42, 8, 50, 50, 55);
+    bg.addColorStop(0, p.bg1);
+    bg.addColorStop(1, p.bg2);
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 100, 100);
+
+    // Shirt
+    ctx.beginPath();
+    ctx.moveTo(15, 100);
+    ctx.quadraticCurveTo(20, 70, 50, 68);
+    ctx.quadraticCurveTo(80, 70, 85, 100);
+    ctx.closePath();
+    ctx.fillStyle = p.shirt;
+    ctx.fill();
+
+    // Accent collar
+    fillRound(ctx, 41, 70, 18, 12, 5, p.acc);
+
+    // Head
+    ctx.beginPath();
+    ctx.ellipse(50, 45, 21, 24, 0, 0, Math.PI * 2);
+    ctx.fillStyle = '#fdd5b1';
+    ctx.fill();
+
+    // Hair
+    ctx.beginPath();
+    ctx.arc(50, 39, 23, Math.PI, Math.PI * 2);
+    ctx.fillStyle = p.hair;
+    ctx.fill();
+
     // Gamer headphones
     if (type === 'gamer') {
-      P(2, 5, 2, 4, p.acc);
-      P(12, 5, 2, 4, p.acc);
-      P(4, 1, 8, 1, p.acc);
+      ctx.strokeStyle = p.acc;
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(50, 42, 26, Math.PI * 1.05, Math.PI * 1.95);
+      ctx.stroke();
+      fillRound(ctx, 20, 38, 8, 18, 4, p.acc);
+      fillRound(ctx, 72, 38, 8, 18, 4, p.acc);
     }
-    // Shirt
-    P(3, 11, 10, 5, p.shirt);
-    P(6, 12, 4, 2, p.acc);
+
+    // Eyes & Smile
+    [41, 59].forEach((ex) => {
+      ctx.beginPath();
+      ctx.arc(ex, 45, 3, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(ex - 1, 44, 1, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+    });
+    ctx.beginPath();
+    ctx.arc(50, 54, 6, 0.15 * Math.PI, 0.85 * Math.PI);
+    ctx.strokeStyle = '#9a5b3b';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+
+    ctx.restore();
   }
 
-  // ==================== HERO ANIMATED PC SHOWCASE ====================
+  // ==================== HERO ANIMATED HD 2D PC SHOWCASE ====================
   function drawHeroPC(canvas, tick) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, 200, 160);
+    ctx.imageSmoothingEnabled = true;
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.clearRect(0, 0, W, H);
 
-    // Desk & dark pixel room
-    px(ctx, 0, 0, 200, 160, '#110f1d');
-    // Subtle wall grid
-    for (let x = 0; x < 200; x += 16) px(ctx, x, 0, 1, 134, '#181428');
-    for (let y = 0; y < 134; y += 16) px(ctx, 0, y, 200, 1, '#181428');
-    // Desk
-    px(ctx, 0, 134, 200, 26, '#2a223d');
-    px(ctx, 0, 134, 200, 3, '#463a66');
+    ctx.save();
+    // Draw in crisp 200x160 logical coordinates scaled 3x to 600x480 HD
+    ctx.scale(W / 200, H / 160);
 
-    // Monitor (left)
-    box(ctx, 12, 42, 82, 56, '#091529', '#07060d', '#3b4261', '#1a1e30');
-    px(ctx, 16, 46, 74, 48, '#0b1e3d');
-    // Pixel screen content
-    px(ctx, 18, 48, 70, 7, '#1d4ed8');
-    px(ctx, 20, 50, 28, 3, '#e0f2fe');
-    px(ctx, 20, 59, 44, 2, '#4ade80');
-    px(ctx, 20, 64, 58, 2, '#38bdf8');
-    px(ctx, 20, 69, 36, 2, '#fbbf24');
-    // Animated CPU graph bars on monitor
-    for (let i = 0; i < 8; i++) {
-      const bh = 6 + Math.floor(Math.abs(Math.sin((tick * 0.08) + i)) * 14);
-      px(ctx, 20 + i * 8, 90 - bh, 5, bh, i % 2 === 0 ? '#4deeea' : '#a78bfa');
+    // Ambient studio backdrop
+    const bg = ctx.createRadialGradient(130, 70, 10, 100, 80, 130);
+    bg.addColorStop(0, '#172544');
+    bg.addColorStop(1, '#090e1c');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 200, 160);
+
+    // Subtle desk surface with glossy edge
+    const desk = ctx.createLinearGradient(0, 133, 0, 160);
+    desk.addColorStop(0, '#1e293b');
+    desk.addColorStop(1, '#0f172a');
+    ctx.fillStyle = desk;
+    ctx.fillRect(0, 133, 200, 27);
+    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+    ctx.fillRect(0, 133, 200, 1.5);
+
+    // Ultrawide Monitor (left)
+    fillRound(ctx, 10, 38, 86, 58, 5, '#0f172a', '#475569', 1.5);
+    const scr = ctx.createLinearGradient(14, 42, 92, 92);
+    scr.addColorStop(0, '#0c1f44');
+    scr.addColorStop(1, '#081229');
+    fillRound(ctx, 14, 42, 78, 50, 3, scr);
+
+    // Screen UI telemetry
+    fillRound(ctx, 17, 45, 72, 7, 2, 'rgba(37, 99, 235, 0.65)');
+    ctx.fillStyle = '#e0f2fe';
+    ctx.font = 'bold 4px "Inter", sans-serif';
+    ctx.fillText('SYSTEM TELEMETRY • 38°C', 20, 50);
+
+    // Smooth animated frequency bars
+    for (let i = 0; i < 9; i++) {
+      const bh = 6 + Math.abs(Math.sin(tick * 0.05 + i * 0.6)) * 22;
+      const barG = ctx.createLinearGradient(0, 88 - bh, 0, 88);
+      barG.addColorStop(0, i % 2 === 0 ? '#22d3ee' : '#a78bfa');
+      barG.addColorStop(1, 'rgba(34, 211, 238, 0.2)');
+      fillRound(ctx, 19 + i * 7.6, 88 - bh, 5.2, bh, 2, barG);
     }
-    // Stand
-    px(ctx, 48, 98, 10, 24, '#2d334d');
-    px(ctx, 36, 122, 34, 6, '#3d4566');
-    // Keyboard
-    box(ctx, 16, 138, 70, 12, '#1e2236', '#090a12', '#3a4263');
+
+    // Monitor Stand
+    fillRound(ctx, 49, 96, 8, 28, 2, '#334155');
+    fillRound(ctx, 35, 123, 36, 5, 2.5, '#475569', '#64748b', 0.8);
+
+    // RGB Mechanical Keyboard
+    fillRound(ctx, 14, 137, 74, 12, 3, '#1e293b', '#334155', 1);
     for (let i = 0; i < 12; i++) {
-      px(ctx, 20 + i * 5, 141, 3, 2, rgbColor(tick, i));
-      px(ctx, 20 + i * 5, 145, 3, 2, '#64748b');
+      fillRound(ctx, 18 + i * 5.6, 140, 4, 2.5, 1, rgbColor(tick, i));
+      fillRound(ctx, 18 + i * 5.6, 144, 4, 2.5, 1, '#64748b');
     }
 
-    // Pixel Gaming PC Tower (right)
-    box(ctx, 108, 24, 80, 110, '#1a1f33', '#080910', '#414b70', '#0e111d');
-    // Glass window
-    px(ctx, 114, 30, 54, 76, '#0d111c');
+    // Sleek Tempered-Glass Gaming PC Tower (right)
+    const caseG = ctx.createLinearGradient(106, 20, 190, 134);
+    caseG.addColorStop(0, '#27344f');
+    caseG.addColorStop(1, '#0f172a');
+    fillRound(ctx, 106, 22, 84, 111, 7, caseG, '#475569', 1.5);
+
+    // Glass interior window
+    fillRound(ctx, 112, 28, 54, 78, 4, '#090e1a', '#1e293b', 1);
     // Motherboard
-    px(ctx, 117, 34, 42, 54, '#1e293b');
+    fillRound(ctx, 115, 32, 44, 56, 3, '#1e293b', '#334155', 0.8);
     // CPU RGB Cooler
-    drawPixelFan(ctx, 124, 40, 18, tick, true, true, '#4deeea');
+    drawSmoothFan(ctx, 121, 38, 19, tick, true, true, '#22d3ee');
     // RGB RAM
-    px(ctx, 146, 38, 3, 18, rgbColor(tick, 1));
-    px(ctx, 151, 38, 3, 18, rgbColor(tick, 3));
-    // GPU
-    box(ctx, 118, 66, 44, 14, '#27324a', '#090b12', '#4ade80');
-    px(ctx, 122, 70, 36, 2, rgbColor(tick, 5));
+    fillRound(ctx, 145, 37, 3.5, 19, 1.5, rgbColor(tick, 1));
+    fillRound(ctx, 151, 37, 3.5, 19, 1.5, rgbColor(tick, 3));
+    // GPU with LED strip
+    fillRound(ctx, 117, 66, 44, 14, 3, '#27324a', '#4ade80', 1);
+    fillRound(ctx, 121, 69, 36, 2.5, 1, rgbColor(tick, 5));
     // PSU Shroud
-    box(ctx, 114, 108, 54, 20, '#131726', '#080a12', '#2c3452');
-    px(ctx, 120, 115, 22, 6, '#fbbf24');
-    // Front RGB Fans (3 stacked)
-    drawPixelFan(ctx, 170, 34, 14, tick, true, true, '#4deeea');
-    drawPixelFan(ctx, 170, 56, 14, tick, true, true, '#a78bfa');
-    drawPixelFan(ctx, 170, 78, 14, tick, true, true, '#f472b6');
+    fillRound(ctx, 112, 108, 54, 20, 3, '#0f172a', '#334155', 1);
+    fillRound(ctx, 118, 115, 22, 6, 2, '#fbbf24');
 
-    // Floating pixel sparkles
-    for (let i = 0; i < 4; i++) {
-      const sx = 112 + ((tick + i * 37) % 72);
-      const sy = 20 - Math.floor(((tick * 0.4 + i * 19) % 16));
-      px(ctx, sx, sy, 2, 2, i % 2 === 0 ? '#4deeea' : '#fbbf24');
-    }
+    // Front 3 RGB Fans
+    drawSmoothFan(ctx, 170, 32, 16, tick, true, true, '#22d3ee');
+    drawSmoothFan(ctx, 170, 56, 16, tick, true, true, '#a78bfa');
+    drawSmoothFan(ctx, 170, 80, 16, tick, true, true, '#f472b6');
+
+    // Soft glass glare reflection
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(114, 30); ctx.lineTo(138, 30); ctx.lineTo(114, 76);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.restore();
   }
 
-  // ==================== WORKBENCH HITBOXES (320x220) ====================
+  // ==================== WORKBENCH HITBOXES (320x220 LOGICAL SPACE) ====================
   const ZONES = {
     mb:        { x: 62,  y: 24,  w: 150, h: 128, label: 'ช่องเมนบอร์ด (Motherboard)' },
     cpu:       { x: 96,  y: 42,  w: 40,  h: 40,  label: 'ซ็อกเก็ตซีพียู (CPU Socket)' },
@@ -451,62 +728,95 @@ window.PixelArt = (function () {
     cable_gpu: { x: 182, y: 102, w: 22,  h: 16,  label: 'หัวต่อไฟการ์ดจอ 8-Pin PCIe' }
   };
 
-  // ==================== MAIN WORKBENCH PC CASE RENDERER (320x220) ====================
+  // ==================== MAIN HD 2D WORKBENCH RENDERER (960x660 -> 3x 320x220) ====================
   function drawWorkbench(ctx, state, tick, particles) {
-    ctx.imageSmoothingEnabled = false;
-    ctx.clearRect(0, 0, 320, 220);
+    ctx.imageSmoothingEnabled = true;
+    const CW = ctx.canvas.width;
+    const CH = ctx.canvas.height;
+    ctx.clearRect(0, 0, CW, CH);
 
-    // 1. Workshop desk backdrop
-    px(ctx, 0, 0, 320, 220, '#100e1a');
-    for (let x = 0; x < 320; x += 16) px(ctx, x, 0, 1, 220, '#161326');
-    for (let y = 0; y < 220; y += 16) px(ctx, 0, y, 320, 1, '#161326');
+    ctx.save();
+    ctx.scale(CW / 320, CH / 220);
 
-    // Workbench mat beneath case
-    px(ctx, 18, 208, 284, 8, '#1e293b');
-    px(ctx, 18, 208, 284, 2, '#334155');
+    // 1. Modern Studio Workbench Backdrop
+    const bg = ctx.createRadialGradient(160, 100, 20, 160, 110, 200);
+    bg.addColorStop(0, '#131d35');
+    bg.addColorStop(1, '#080c17');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, 320, 220);
+
+    // Subtle engineering grid
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.05)';
+    ctx.lineWidth = 0.5;
+    for (let x = 0; x < 320; x += 20) {
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, 220); ctx.stroke();
+    }
+    for (let y = 0; y < 220; y += 20) {
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(320, y); ctx.stroke();
+    }
+
+    // Anti-static ESD Workbench Mat
+    fillRound(ctx, 16, 206, 288, 10, 3, '#1e293b', '#334155', 0.8);
 
     // 2. PC Case Outer Chassis (x:34, y:12, w:252, h:196)
-    // Rubber feet
-    px(ctx, 44, 206, 22, 4, '#090a10');
-    px(ctx, 254, 206, 22, 4, '#090a10');
+    fillRound(ctx, 44, 205, 24, 5, 2, '#090d16');
+    fillRound(ctx, 252, 205, 24, 5, 2, '#090d16');
 
-    // Main outer steel frame
-    box(ctx, 34, 12, 252, 196, '#1a1f30', '#07080f', '#424c6e', '#0d101c');
-    // Interior recessed dark cavity
-    px(ctx, 42, 20, 236, 180, '#111421');
+    const chassisG = ctx.createLinearGradient(34, 12, 286, 208);
+    chassisG.addColorStop(0, '#28344f');
+    chassisG.addColorStop(0.5, '#1a2338');
+    chassisG.addColorStop(1, '#0f172a');
+    fillRound(ctx, 34, 12, 252, 196, 8, chassisG, '#475569', 1.4);
+
+    // Interior recessed chamber
+    fillRound(ctx, 42, 20, 236, 180, 4, '#0c1220', '#1e293b', 1);
 
     // Top mesh vents
-    for (let x = 76; x < 240; x += 6) {
-      px(ctx, x, 14, 4, 4, '#090b12');
+    for (let x = 76; x < 240; x += 7) {
+      fillRound(ctx, x, 14, 4.5, 3.5, 1.5, '#090e1a');
     }
-    // Front mesh panel (right edge)
-    px(ctx, 278, 24, 6, 172, '#0b0e17');
-    for (let y = 28; y < 190; y += 4) {
-      px(ctx, 279, y, 4, 2, '#27304a');
+    // Front mesh ventilation (right edge)
+    fillRound(ctx, 279, 25, 4.5, 170, 2, '#090e1a');
+    for (let y = 29; y < 190; y += 5) {
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(280, y, 2.5, 2);
     }
-    // Power LED on top-right of case
-    const ledCol = state.poweredOn ? '#4ade80' : (state.psuSwitch ? '#fbbf24' : '#334155');
-    px(ctx, 266, 14, 10, 4, '#090b12');
-    px(ctx, 268, 15, 6, 2, ledCol);
 
-    // PSU Shroud divider line (bottom section)
-    box(ctx, 42, 156, 236, 6, '#232940', '#0a0c14', '#394263');
-    // PSU bay interior
-    px(ctx, 42, 162, 236, 38, '#0c0f1a');
-    // Cable routing grommets (rubber holes in backplate)
-    const grommets = [[218, 48, 10, 26], [218, 96, 10, 26], [156, 148, 22, 6]];
-    grommets.forEach(([gx, gy, gw, gh]) => {
-      box(ctx, gx, gy, gw, gh, '#08090f', '#252c42');
+    // Power LED indicator (top-right)
+    const ledCol = state.poweredOn ? '#4ade80' : (state.psuSwitch ? '#fbbf24' : '#334155');
+    ctx.save();
+    if (state.poweredOn || state.psuSwitch) {
+      ctx.shadowColor = ledCol;
+      ctx.shadowBlur = 5;
+    }
+    fillRound(ctx, 266, 14, 10, 3.5, 1.5, ledCol);
+    ctx.restore();
+
+    // PSU Shroud Divider
+    const shroudG = ctx.createLinearGradient(42, 155, 278, 162);
+    shroudG.addColorStop(0, '#26324d');
+    shroudG.addColorStop(1, '#151e33');
+    fillRound(ctx, 42, 155, 236, 6, 1.5, shroudG, '#334155', 0.7);
+    fillRound(ctx, 42, 161, 236, 39, 3, '#080d18');
+
+    // Rubber cable routing grommets
+    [[218, 48, 10, 26], [218, 96, 10, 26], [156, 148, 22, 6]].forEach(([gx, gy, gw, gh]) => {
+      fillRound(ctx, gx, gy, gw, gh, 3, '#050811', '#27344f', 1);
     });
 
-    // Motherboard Standoffs (9 brass dots when MB not installed)
+    // Brass Motherboard Standoffs (when MB not installed)
     if (!state.installed.mb) {
       const sx = [68, 136, 204];
       const sy = [30, 86, 144];
       sx.forEach((x) => sy.forEach((y) => {
-        px(ctx, x - 2, y - 2, 5, 5, '#090b12');
-        px(ctx, x - 1, y - 1, 3, 3, '#d97706');
-        px(ctx, x, y, 1, 1, '#fef08a');
+        const sg = ctx.createRadialGradient(x - 0.5, y - 0.5, 0.3, x, y, 2.8);
+        sg.addColorStop(0, '#fef08a');
+        sg.addColorStop(0.6, '#d97706');
+        sg.addColorStop(1, '#78350f');
+        ctx.beginPath();
+        ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = sg;
+        ctx.fill();
       }));
     }
 
@@ -515,114 +825,167 @@ window.PixelArt = (function () {
     if (state.installed.mb) {
       const mbCol = mbPart.color || '#1e293b';
       const mbAcc = mbPart.accent || '#38bdf8';
-      box(ctx, 62, 24, 150, 128, mbCol, '#080a10', '#475569', '#0f172a');
+      const mbG = ctx.createLinearGradient(62, 24, 212, 152);
+      mbG.addColorStop(0, mbCol);
+      mbG.addColorStop(1, '#0f172a');
+      fillRound(ctx, 62, 24, 150, 128, 4, mbG, '#475569', 1.2);
 
-      // Decorative pixel PCB traces
-      px(ctx, 84, 82, 62, 1, '#334155');
-      px(ctx, 84, 84, 48, 1, '#334155');
-      px(ctx, 148, 96, 40, 1, '#334155');
-      px(ctx, 190, 86, 1, 44, '#334155');
+      // Subtle PCB circuit traces
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.16)';
+      ctx.lineWidth = 0.7;
+      ctx.beginPath();
+      ctx.moveTo(84, 82); ctx.lineTo(146, 82);
+      ctx.moveTo(84, 85); ctx.lineTo(132, 85);
+      ctx.moveTo(148, 96); ctx.lineTo(188, 96);
+      ctx.moveTo(190, 86); ctx.lineTo(190, 130);
+      ctx.stroke();
 
-      // Rear I/O Armor + VRM Heatsinks
-      box(ctx, 64, 28, 16, 48, '#0f172a', '#06080d', mbAcc);
-      px(ctx, 67, 34, 10, 3, mbAcc);
-      box(ctx, 84, 28, 46, 10, '#334155', '#090b12', '#64748b');
-      box(ctx, 82, 42, 10, 34, '#334155', '#090b12', '#64748b');
+      // Rear I/O Shroud + VRM Metallic Heatsinks
+      fillRound(ctx, 64, 28, 16, 48, 3, '#0f172a', mbAcc, 1);
+      fillRound(ctx, 67, 34, 10, 3, 1.5, mbAcc);
+      const vrmG = ctx.createLinearGradient(84, 28, 130, 38);
+      vrmG.addColorStop(0, '#475569');
+      vrmG.addColorStop(1, '#1e293b');
+      fillRound(ctx, 84, 28, 46, 10, 2, vrmG, '#64748b', 0.8);
+      fillRound(ctx, 82, 42, 10, 34, 2, vrmG, '#64748b', 0.8);
 
       // 8-Pin CPU EPS Header
-      box(ctx, 76, 24, 14, 7, '#0f172a', '#05060a', state.cables.cpu ? '#4ade80' : '#fbbf24');
+      fillRound(ctx, 76, 24, 14, 7, 1.5, '#0f172a', state.cables.cpu ? '#4ade80' : '#fbbf24', 1);
       // CPU_FAN Header
-      box(ctx, 136, 26, 12, 6, '#0f172a', '#05060a', state.cables.fan ? '#4ade80' : '#f472b6');
+      fillRound(ctx, 136, 26, 12, 6, 1.5, '#0f172a', state.cables.fan ? '#4ade80' : '#f472b6', 1);
 
-      // CPU Socket (x:98, y:44, w:36, h:36)
-      box(ctx, 98, 44, 36, 36, '#334155', '#090b12', '#94a3b8');
-      px(ctx, 102, 48, 28, 28, '#1e293b');
-      // Socket pins grid
+      // CPU Socket
+      fillRound(ctx, 98, 44, 36, 36, 3, '#334155', '#94a3b8', 1.1);
+      fillRound(ctx, 102, 48, 28, 28, 2, '#1e293b');
+      ctx.fillStyle = '#ca8a04';
       for (let py = 50; py < 74; py += 3) {
         for (let px0 = 104; px0 < 128; px0 += 3) {
-          px(ctx, px0, py, 2, 2, '#ca8a04');
+          ctx.fillRect(px0, py, 1.6, 1.6);
         }
       }
-      // Corner alignment triangle
-      px(ctx, 102, 72, 4, 4, '#fbbf24');
+      // Alignment corner triangle
+      ctx.beginPath();
+      ctx.moveTo(102, 76); ctx.lineTo(108, 76); ctx.lineTo(102, 70);
+      ctx.closePath();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
 
       // 4 RAM DIMM Slots (A1, A2, B1, B2)
+      const slotLabels = ['A1', 'A2', 'B1', 'B2'];
       for (let i = 0; i < 4; i++) {
         const rx = 154 + i * 8;
-        const isDualSlot = (i === 1 || i === 3); // A2, B2
-        box(ctx, rx, 36, 5, 50, isDualSlot ? '#0c4a6e' : '#0f172a', '#05070c', isDualSlot ? '#38bdf8' : '#334155');
-        px(ctx, rx + 1, 34, 3, 2, '#94a3b8'); // top latch
-        px(ctx, rx + 1, 86, 3, 2, '#94a3b8'); // bottom latch
+        const isDualSlot = (i === 1 || i === 3);
+        fillRound(ctx, rx, 36, 5, 50, 1.5, isDualSlot ? '#0c4a6e' : '#0f172a', isDualSlot ? '#38bdf8' : '#334155', 0.9);
+        fillRound(ctx, rx + 0.8, 33.5, 3.4, 2.5, 0.8, '#94a3b8');
+        fillRound(ctx, rx + 0.8, 86, 3.4, 2.5, 0.8, '#94a3b8');
+        ctx.fillStyle = isDualSlot ? '#38bdf8' : '#64748b';
+        ctx.font = 'bold 3.6px "Inter", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(slotLabels[i], rx + 2.5, 93);
       }
 
       // 24-Pin ATX Header
-      box(ctx, 198, 50, 9, 32, '#0f172a', '#05060a', state.cables.atx24 ? '#4ade80' : '#fbbf24');
+      fillRound(ctx, 198, 50, 9, 32, 2, '#0f172a', state.cables.atx24 ? '#4ade80' : '#fbbf24', 1);
 
       // M.2 NVMe Slot
-      box(ctx, 96, 89, 54, 10, '#0f172a', '#05070c', '#475569');
-      px(ctx, 98, 91, 5, 6, '#fbbf24'); // connector
-      px(ctx, 146, 93, 2, 2, '#cbd5e1'); // standoff
+      fillRound(ctx, 96, 89, 54, 10, 2, '#0f172a', '#475569', 0.9);
+      fillRound(ctx, 97.5, 91, 5, 6, 1, '#fbbf24');
+      ctx.beginPath();
+      ctx.arc(147, 94, 1.6, 0, Math.PI * 2);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fill();
 
-      // PCIe x16 Metal Slot
-      box(ctx, 74, 114, 78, 8, '#0f172a', '#94a3b8');
-      px(ctx, 76, 117, 74, 2, '#020617');
+      // PCIe x16 Reinforced Steel Slot
+      fillRound(ctx, 74, 114, 78, 8, 2, '#020617', '#cbd5e1', 1.4);
+      fillRound(ctx, 76, 117, 74, 2, 1, '#1e293b');
       // Secondary PCIe x4 slot
-      box(ctx, 74, 134, 44, 6, '#0f172a', '#475569');
+      fillRound(ctx, 74, 134, 44, 6, 1.5, '#020617', '#475569', 1);
 
-      // Chipset Heatsink + CMOS Battery
-      box(ctx, 174, 116, 28, 24, '#0f172a', '#06080d', mbAcc);
-      px(ctx, 178, 121, 20, 4, mbAcc);
-      // CMOS Battery
-      px(ctx, 156, 128, 10, 10, '#64748b');
-      px(ctx, 158, 130, 6, 6, '#cbd5e1');
+      // Chipset Heatsink + CMOS Coin Battery
+      fillRound(ctx, 174, 116, 28, 24, 3, '#0f172a', mbAcc, 1);
+      fillRound(ctx, 178, 121, 20, 4, 2, mbAcc);
+      const batG = ctx.createRadialGradient(160, 132, 1, 161, 133, 5.5);
+      batG.addColorStop(0, '#f8fafc');
+      batG.addColorStop(1, '#64748b');
+      ctx.beginPath();
+      ctx.arc(161, 133, 5, 0, Math.PI * 2);
+      ctx.fillStyle = batG;
+      ctx.fill();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
 
-      // Corner screws (installed)
+      // Corner mounting screws
       [[66, 28], [206, 28], [66, 146], [206, 146]].forEach(([sx, sy]) => {
-        px(ctx, sx, sy, 3, 3, '#cbd5e1');
-        px(ctx, sx + 1, sy + 1, 1, 1, '#475569');
+        ctx.beginPath();
+        ctx.arc(sx + 1.5, sy + 1.5, 2, 0, Math.PI * 2);
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fill();
       });
     }
 
     // 4. Installed CPU
     if (state.installed.cpu) {
-      box(ctx, 101, 47, 30, 30, '#15803d', '#062010', '#4ade80');
-      box(ctx, 105, 51, 22, 22, '#cbd5e1', '#475569', '#f8fafc', '#64748b');
-      px(ctx, 103, 73, 3, 3, '#fbbf24'); // gold triangle
-      px(ctx, 110, 58, 12, 2, '#475569');
-      px(ctx, 112, 62, 8, 2, '#64748b');
+      fillRound(ctx, 101, 47, 30, 30, 3, '#15803d', '#4ade80', 1);
+      const ihs = ctx.createLinearGradient(105, 51, 127, 73);
+      ihs.addColorStop(0, '#f8fafc');
+      ihs.addColorStop(0.5, '#cbd5e1');
+      ihs.addColorStop(1, '#94a3b8');
+      fillRound(ctx, 105, 51, 22, 22, 3, ihs, '#475569', 0.9);
+      ctx.beginPath();
+      ctx.moveTo(103, 75); ctx.lineTo(108, 75); ctx.lineTo(103, 70);
+      ctx.closePath();
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
+      ctx.fillStyle = '#334155';
+      ctx.font = 'bold 4.5px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('CPU', 116, 63.5);
     }
 
-    // 5. Thermal Paste Dab on CPU (visible before cooler is installed)
+    // 5. Glossy Silver Thermal Paste Dab
     if (state.installed.cpu && !state.installed.cooler && state.pasteAmount > 0) {
-      const r = Math.max(2, Math.min(11, Math.round(state.pasteAmount / 9)));
-      const col = state.pasteAmount > 75 ? '#94a3b8' : '#cbd5e1';
-      px(ctx, 116 - r, 62 - r, r * 2, r * 2, '#475569');
-      px(ctx, 116 - r + 1, 62 - r + 1, r * 2 - 2, r * 2 - 2, col);
-      px(ctx, 116 - Math.floor(r / 2), 62 - Math.floor(r / 2), 2, 2, '#f8fafc');
+      const r = Math.max(2.2, Math.min(10.5, state.pasteAmount / 9.2));
+      const pg = ctx.createRadialGradient(116 - r * 0.3, 62 - r * 0.3, 0.5, 116, 62, r);
+      pg.addColorStop(0, '#f8fafc');
+      pg.addColorStop(0.5, '#cbd5e1');
+      pg.addColorStop(1, '#64748b');
+      ctx.beginPath();
+      ctx.arc(116, 62, r, 0, Math.PI * 2);
+      ctx.fillStyle = pg;
+      ctx.fill();
     }
 
     // 6. Installed M.2 NVMe SSD
     if (state.installed.ssd) {
-      box(ctx, 98, 89, 51, 10, '#0f172a', '#020617', '#38bdf8');
-      px(ctx, 104, 91, 12, 6, '#1e293b');
-      px(ctx, 120, 91, 16, 6, '#334155');
-      px(ctx, 122, 93, 12, 2, '#4deeea');
-      px(ctx, 146, 92, 3, 4, '#e2e8f0'); // M.2 screw
+      const sg = ctx.createLinearGradient(98, 89, 149, 99);
+      sg.addColorStop(0, '#1e293b');
+      sg.addColorStop(1, '#090e1a');
+      fillRound(ctx, 98, 89, 51, 10, 2, sg, '#38bdf8', 1);
+      fillRound(ctx, 104, 91, 12, 6, 1.5, '#334155');
+      fillRound(ctx, 120, 91, 20, 6, 1.5, '#1e293b', '#22d3ee', 0.7);
+      ctx.beginPath();
+      ctx.arc(147, 94, 1.8, 0, Math.PI * 2);
+      ctx.fillStyle = '#f8fafc';
+      ctx.fill();
     }
 
     // 7. Installed RAM Sticks (Dual Channel A2 & B2)
     if (state.installed.ram) {
       const ramPart = state.parts.ram;
       [154 + 8, 154 + 24].forEach((rx, idx) => {
-        box(ctx, rx, 35, 6, 52, '#1e293b', '#05070c', '#475569');
+        fillRound(ctx, rx, 35, 6, 52, 2, '#1e293b', '#475569', 0.9);
         const led = ramPart.rgb && state.poweredOn
           ? rgbColor(tick, idx * 3)
           : (ramPart.rgb ? '#38bdf8' : '#64748b');
-        px(ctx, rx + 1, 37, 4, 48, led);
-        px(ctx, rx + 2, 40, 2, 42, '#0f172a');
+        ctx.save();
         if (ramPart.rgb && state.poweredOn) {
-          px(ctx, rx + 2, 42 + ((tick + idx * 8) % 36), 2, 6, '#ffffff');
+          ctx.shadowColor = led;
+          ctx.shadowBlur = 6;
         }
+        fillRound(ctx, rx + 1.2, 37, 3.6, 48, 1.5, led);
+        ctx.restore();
+        fillRound(ctx, rx + 2.2, 41, 1.6, 40, 0.8, '#0f172a');
       });
     }
 
@@ -632,82 +995,119 @@ window.PixelArt = (function () {
       const fanSpin = state.poweredOn && state.cables.fan;
       if (style === 'aio') {
         // Top 240mm Radiator
-        box(ctx, 92, 20, 100, 11, '#1e293b', '#05070c', '#475569');
-        for (let x = 96; x < 188; x += 4) px(ctx, x, 22, 2, 7, '#0f172a');
-        // Pixel AIO Tubes
-        drawPixelCable(ctx, [[128, 54], [142, 42], [150, 31]], '#1e293b', '#475569', 3);
-        drawPixelCable(ctx, [[124, 50], [134, 38], [142, 31]], '#1e293b', '#475569', 3);
-        // Pump Block on CPU
-        box(ctx, 100, 46, 32, 32, '#0f172a', '#04060b', '#4deeea');
+        fillRound(ctx, 92, 20, 100, 11, 2.5, '#1e293b', '#475569', 1);
+        for (let x = 96; x < 188; x += 4.5) {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(x, 22, 2, 7);
+        }
+        // Smooth curved AIO hoses
+        drawSmoothCable(ctx, [[128, 56], [148, 46], [154, 31]], '#1e293b', '#475569', 3.4);
+        drawSmoothCable(ctx, [[124, 52], [138, 40], [144, 31]], '#1e293b', '#475569', 3.4);
+        // Infinity-Mirror Pump Block
+        fillRound(ctx, 100, 46, 32, 32, 6, '#0f172a', '#22d3ee', 1.2);
         const ringCol = fanSpin ? rgbColor(tick, 2) : '#334155';
-        box(ctx, 106, 52, 20, 20, '#0b1120', ringCol);
-        px(ctx, 112, 58, 8, 8, fanSpin ? '#4deeea' : '#475569');
+        ctx.save();
+        if (fanSpin) { ctx.shadowColor = ringCol; ctx.shadowBlur = 7; }
+        ctx.beginPath();
+        ctx.arc(116, 62, 10, 0, Math.PI * 2);
+        ctx.strokeStyle = ringCol;
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+        ctx.restore();
+        ctx.beginPath();
+        ctx.arc(116, 62, 5, 0, Math.PI * 2);
+        ctx.fillStyle = fanSpin ? '#22d3ee' : '#475569';
+        ctx.fill();
       } else if (style === 'tower') {
-        // Heatsink Fins + Copper Heatpipes
-        box(ctx, 96, 40, 40, 44, '#475569', '#090b12', '#94a3b8');
-        for (let y = 43; y < 81; y += 3) px(ctx, 98, y, 36, 1, '#cbd5e1');
-        // Copper tips
-        [102, 110, 118, 126].forEach((cx) => px(ctx, cx, 38, 3, 3, '#ea580c'));
-        // RGB Fan on tower
-        drawPixelFan(ctx, 101, 47, 30, tick, fanSpin, true, '#4deeea');
+        // Copper Heatpipe tips
+        [102, 110, 118, 126].forEach((cx) => fillRound(ctx, cx, 37.5, 3.2, 4, 1.5, '#ea580c', '#fdba74', 0.6));
+        // Brushed Aluminum Heatsink
+        const tg = ctx.createLinearGradient(96, 40, 136, 84);
+        tg.addColorStop(0, '#94a3b8');
+        tg.addColorStop(1, '#475569');
+        fillRound(ctx, 96, 40, 40, 44, 4, tg, '#cbd5e1', 1);
+        for (let y = 43; y < 82; y += 3) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+          ctx.fillRect(98, y, 36, 1);
+        }
+        drawSmoothFan(ctx, 101, 47, 30, tick, fanSpin, true, '#22d3ee');
       } else {
-        // Stock Cooler
-        drawPixelFan(ctx, 100, 46, 32, tick, fanSpin, false, '#38bdf8');
+        drawSmoothFan(ctx, 100, 46, 32, tick, fanSpin, false, '#38bdf8');
       }
     }
 
     // 9. Installed PSU (bottom left)
     if (state.installed.psu) {
-      box(ctx, 46, 164, 94, 34, '#1e293b', '#07090f', '#475569', '#0f172a');
-      // Honeycomb grille
-      for (let gx = 52; gx < 84; gx += 4) {
-        for (let gy = 170; gy < 192; gy += 4) {
-          px(ctx, gx, gy, 2, 2, '#090b12');
+      const pg = ctx.createLinearGradient(46, 164, 140, 198);
+      pg.addColorStop(0, '#27324a');
+      pg.addColorStop(1, '#0f172a');
+      fillRound(ctx, 46, 164, 94, 34, 4, pg, '#475569', 1.1);
+      // Vent grille
+      for (let gx = 52; gx < 84; gx += 4.5) {
+        for (let gy = 170; gy < 192; gy += 4.5) {
+          ctx.beginPath();
+          ctx.arc(gx, gy, 1.3, 0, Math.PI * 2);
+          ctx.fillStyle = '#080c17';
+          ctx.fill();
         }
       }
-      // Wattage sticker
-      box(ctx, 92, 170, 42, 16, '#0f172a', '#fbbf24');
-      px(ctx, 96, 174, 24, 3, '#fbbf24');
-      px(ctx, 96, 179, 34, 3, '#e2e8f0');
-      // Rear I/O switch indicator on left side of PSU
-      box(ctx, 37, 176, 9, 12, '#090b12', '#475569');
-      px(ctx, 39, 178, 5, 8, state.psuSwitch ? '#4ade80' : '#f43f5e');
+      // Wattage metallic badge
+      fillRound(ctx, 92, 170, 42, 18, 3, '#0f172a', '#fbbf24', 1);
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = 'bold 5.5px "Inter", sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(state.parts.psu.capacity + 'W', 113, 179);
+      ctx.fillStyle = '#94a3b8';
+      ctx.font = 'bold 3.6px "Inter", sans-serif';
+      ctx.fillText('80+ POWER', 113, 185);
+      // Rear I/O Switch
+      fillRound(ctx, 36.5, 175, 9, 13, 2, '#090e1a', '#475569', 0.9);
+      fillRound(ctx, 38.5, 177.5, 5, 8, 1.5, state.psuSwitch ? '#4ade80' : '#f43f5e');
     }
 
-    // 10. Power Cables (drawn over MB & PSU)
+    // 10. Smooth Curved Braided Power Cables
     if (state.cables.atx24) {
-      drawPixelCable(ctx, [[140, 176], [222, 176], [222, 66], [204, 66]], '#334155', '#fbbf24', 4);
-      box(ctx, 198, 52, 9, 28, '#1e293b', '#000', '#fbbf24');
+      drawSmoothCable(ctx, [[140, 176], [224, 176], [224, 66], [204, 66]], '#1e293b', '#fbbf24', 4.2);
+      fillRound(ctx, 198, 52, 9, 28, 2, '#1e293b', '#fbbf24', 1);
     }
     if (state.cables.cpu) {
-      drawPixelCable(ctx, [[132, 164], [226, 152], [226, 22], [83, 22], [83, 28]], '#1e293b', '#38bdf8', 3);
-      box(ctx, 77, 24, 12, 7, '#0c4a6e', '#000', '#38bdf8');
+      drawSmoothCable(ctx, [[132, 164], [228, 152], [228, 22], [83, 22], [83, 28]], '#1e293b', '#38bdf8', 3.2);
+      fillRound(ctx, 77, 24, 12, 7, 1.5, '#0c4a6e', '#38bdf8', 1);
     }
     if (state.cables.fan) {
-      drawPixelCable(ctx, [[128, 46], [136, 36], [142, 30]], '#334155', '#f472b6', 2);
-      box(ctx, 137, 26, 10, 6, '#831843', '#000', '#f472b6');
+      drawSmoothCable(ctx, [[128, 46], [136, 36], [142, 30]], '#334155', '#f472b6', 2);
+      fillRound(ctx, 137, 26, 10, 6, 1.5, '#831843', '#f472b6', 1);
     }
 
     // 11. Installed GPU (PCIe x16)
     if (state.installed.gpu) {
       const g = state.parts.gpu;
       const gw = g.fans === 3 ? 156 : (g.fans === 2 ? 136 : 104);
-      box(ctx, 60, 110, gw, 26, g.color || '#1e293b', '#06080d', '#64748b', '#0b0f19');
-      // Glowing side LED strip
+      const gg = ctx.createLinearGradient(60, 110, 60 + gw, 136);
+      gg.addColorStop(0, '#334155');
+      gg.addColorStop(1, g.color || '#0f172a');
+      fillRound(ctx, 60, 110, gw, 26, 4, gg, '#64748b', 1.2);
+
+      // Glowing RGB Side Strip
       const stripCol = state.poweredOn && state.cables.gpu ? (g.accent || '#4ade80') : '#334155';
-      px(ctx, 64, 113, gw - 12, 3, stripCol);
-      // Rear bracket
-      px(ctx, 56, 108, 4, 30, '#94a3b8');
-      // GPU fans preview cutouts
+      ctx.save();
+      if (state.poweredOn && state.cables.gpu) { ctx.shadowColor = stripCol; ctx.shadowBlur = 6; }
+      fillRound(ctx, 64, 113, gw - 12, 3, 1.5, stripCol);
+      ctx.restore();
+
+      // Rear steel bracket
+      fillRound(ctx, 56, 108, 4, 30, 1, '#94a3b8');
+
+      // GPU fans
       const fCount = g.fans || 2;
       for (let i = 0; i < fCount; i++) {
         const fx = 72 + i * 38;
         if (fx + 18 < 60 + gw) {
-          drawPixelFan(ctx, fx, 118, 16, tick, state.poweredOn && state.cables.gpu, false, g.accent);
+          drawSmoothFan(ctx, fx, 118, 16, tick, state.poweredOn && state.cables.gpu, false, g.accent);
         }
       }
-      // 8-Pin PCIe Power Port on GPU top-right
-      box(ctx, 60 + gw - 24, 107, 14, 6, '#090b12', state.cables.gpu ? '#4ade80' : '#f43f5e');
+      // 8-Pin PCIe Power Port
+      fillRound(ctx, 60 + gw - 24, 107, 14, 6, 1.5, '#090e1a', state.cables.gpu ? '#4ade80' : '#f43f5e', 1);
     }
 
     // 12. GPU 8-Pin PCIe Cable
@@ -715,175 +1115,216 @@ window.PixelArt = (function () {
       const g = state.parts.gpu;
       const gw = g.fans === 3 ? 156 : (g.fans === 2 ? 136 : 104);
       const gx = 60 + gw - 18;
-      drawPixelCable(ctx, [[140, 184], [190, 184], [190, 146], [gx, 136], [gx, 112]], '#1e293b', '#4ade80', 3);
-      box(ctx, gx - 5, 107, 12, 6, '#14532d', '#000', '#4ade80');
+      drawSmoothCable(ctx, [[140, 184], [190, 184], [190, 146], [gx, 136], [gx, 112]], '#1e293b', '#4ade80', 3.2);
+      fillRound(ctx, gx - 5, 107, 12, 6, 1.5, '#14532d', '#4ade80', 1);
     }
 
-    // 13. Case Airflow Fans (Rear Exhaust + 2 Front Intake)
+    // 13. Case Airflow Fans (Rear Exhaust + 3 Front Intake)
     if (state.installed.fans) {
       const spin = state.poweredOn;
-      // Rear Exhaust
-      drawPixelFan(ctx, 40, 42, 20, tick, spin, true, '#fb923c');
-      // Front Intake x2
-      drawPixelFan(ctx, 254, 42, 22, tick, spin, true, '#38bdf8');
-      drawPixelFan(ctx, 254, 72, 22, tick, spin, true, '#38bdf8');
-      drawPixelFan(ctx, 254, 102, 22, tick, spin, true, '#38bdf8');
+      drawSmoothFan(ctx, 40, 42, 20, tick, spin, true, '#fb923c');
+      drawSmoothFan(ctx, 254, 42, 22, tick, spin, true, '#38bdf8');
+      drawSmoothFan(ctx, 254, 72, 22, tick, spin, true, '#38bdf8');
+      drawSmoothFan(ctx, 254, 102, 22, tick, spin, true, '#38bdf8');
     }
 
-    // 14. Airflow Visualization Overlay (Cool blue in right → Warm orange out left/top)
+    // 14. Smooth Airflow Visualization Streams
     if (state.showAirflow) {
-      const offset = (tick * 2) % 40;
-      // Cool air entering from right front fans
+      const offset = (tick * 1.6) % 44;
+      ctx.save();
+      ctx.lineCap = 'round';
       for (let row = 0; row < 3; row++) {
         const y = 52 + row * 30;
         for (let k = 0; k < 3; k++) {
           const ax = 266 - ((offset + k * 42) % 120);
-          px(ctx, ax, y, 10, 2, '#38bdf8');
-          px(ctx, ax, y - 1, 2, 4, '#4deeea');
+          const ag = ctx.createLinearGradient(ax, y, ax + 14, y);
+          ag.addColorStop(0, '#22d3ee');
+          ag.addColorStop(1, 'rgba(34, 211, 238, 0)');
+          ctx.strokeStyle = ag;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.moveTo(ax, y); ctx.lineTo(ax + 14, y); ctx.stroke();
         }
       }
-      // Warm air exiting left & top
       for (let k = 0; k < 2; k++) {
         const ax = 128 - ((offset + k * 48) % 90);
-        px(ctx, ax, 50, 10, 2, '#fb923c');
-        px(ctx, ax, 49, 2, 4, '#f43f5e');
-        // Rising hot air out top
+        const hg = ctx.createLinearGradient(ax, 50, ax + 14, 50);
+        hg.addColorStop(0, '#f43f5e');
+        hg.addColorStop(1, 'rgba(251, 146, 60, 0)');
+        ctx.strokeStyle = hg;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.moveTo(ax, 50); ctx.lineTo(ax + 14, 50); ctx.stroke();
+
         const ay = 104 - ((offset + k * 42) % 86);
-        px(ctx, 140 + k * 34, ay, 2, 9, '#fb923c');
-        px(ctx, 139 + k * 34, ay, 4, 2, '#f43f5e');
+        const vg = ctx.createLinearGradient(140 + k * 34, ay, 140 + k * 34, ay + 12);
+        vg.addColorStop(0, '#fb923c');
+        vg.addColorStop(1, 'rgba(244, 63, 94, 0)');
+        ctx.strokeStyle = vg;
+        ctx.beginPath(); ctx.moveTo(140 + k * 34, ay); ctx.lineTo(140 + k * 34, ay + 12); ctx.stroke();
       }
+      ctx.restore();
     }
 
     // 15. Tempered Glass Side Panel Overlay
     if (state.glassClosed) {
-      ctx.fillStyle = 'rgba(148, 210, 255, 0.10)';
-      ctx.fillRect(42, 20, 236, 180);
-      // Diagonal pixel sheen lines
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.12)';
-      for (let i = 0; i < 60; i++) {
-        ctx.fillRect(58 + i, 24 + i * 2, 6, 2);
-      }
-      // Thumb screws on corners
-      [[45, 23], [271, 23], [45, 193], [271, 193]].forEach(([tx, ty]) => {
-        px(ctx, tx, ty, 4, 4, '#090b12');
-        px(ctx, tx + 1, ty + 1, 2, 2, '#94a3b8');
+      fillRound(ctx, 42, 20, 236, 180, 4, 'rgba(148, 210, 255, 0.08)', 'rgba(186, 230, 253, 0.25)', 1);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(50, 22); ctx.lineTo(118, 22); ctx.lineTo(44, 128); ctx.lineTo(44, 60);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+      ctx.fill();
+      ctx.restore();
+      // Brushed thumbscrews
+      [[47, 25], [273, 25], [47, 195], [273, 195]].forEach(([tx, ty]) => {
+        ctx.beginPath();
+        ctx.arc(tx, ty, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 0.8;
+        ctx.stroke();
       });
     }
 
-    // 16. Interactive Drop Zone Highlights (Guide / Selected Item)
+    // 16. Interactive Drop Zone Highlights
     const activeZones = state.highlightZones || [];
-    const pulse = Math.floor(tick / 12) % 2 === 0;
+    const pulseAlpha = 0.16 + Math.sin(tick * 0.12) * 0.08;
     activeZones.forEach((zk) => {
       const z = ZONES[zk];
       if (!z) return;
-      ctx.fillStyle = pulse ? 'rgba(77, 238, 234, 0.22)' : 'rgba(251, 191, 36, 0.18)';
-      ctx.fillRect(z.x, z.y, z.w, z.h);
-      ctx.strokeStyle = pulse ? '#4deeea' : '#fbbf24';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(z.x + 1, z.y + 1, z.w - 2, z.h - 2);
+      ctx.save();
+      ctx.shadowColor = '#22d3ee';
+      ctx.shadowBlur = 6;
+      fillRound(ctx, z.x, z.y, z.w, z.h, 4, `rgba(34, 211, 238, ${pulseAlpha})`, '#22d3ee', 1.6);
+      ctx.restore();
     });
 
-    // Hover outline
     if (state.hoverZone && ZONES[state.hoverZone]) {
       const hz = ZONES[state.hoverZone];
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(hz.x, hz.y, hz.w, hz.h);
+      fillRound(ctx, hz.x, hz.y, hz.w, hz.h, 4, null, 'rgba(255, 255, 255, 0.75)', 1);
     }
 
-    // 17. Pixel Spark / Install Confetti Particles
+    // 17. Smooth Spark / Confetti Particles
     if (particles && particles.length) {
       particles.forEach((p) => {
-        px(ctx, p.x, p.y, p.size, p.size, p.color);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size * 0.7, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
       });
     }
+
+    ctx.restore();
   }
 
-  // ==================== 16-BIT PIXEL ART CERTIFICATE RENDERER ====================
+  // ==================== MODERN HD DIGITAL CERTIFICATE RENDERER ====================
   function drawCertificate(canvas, data) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
-    ctx.imageSmoothingEnabled = false;
-    const W = canvas.width;
-    const H = canvas.height;
+    ctx.imageSmoothingEnabled = true;
+    const CW = canvas.width;
+    const CH = canvas.height;
+    ctx.clearRect(0, 0, CW, CH);
 
-    // 1. Background & subtle pixel grid
-    px(ctx, 0, 0, W, H, '#120f20');
-    for (let x = 0; x < W; x += 16) px(ctx, x, 0, 1, H, '#19152b');
-    for (let y = 0; y < H; y += 16) px(ctx, 0, y, W, 1, '#19152b');
+    ctx.save();
+    // Draw in logical 720x440 scaled smoothly to 1080x660 (1.5x Retina HD)
+    const W = 720;
+    const H = 440;
+    ctx.scale(CW / W, CH / H);
 
-    // 2. Double golden & cyan pixel border
-    box(ctx, 10, 10, W - 20, H - 20, '#161329', '#fbbf24', '#fde68a', '#b45309');
-    box(ctx, 18, 18, W - 36, H - 36, '#141124', '#38bdf8', '#4deeea', '#0e7490');
+    // 1. Deep navy modern gradient backdrop
+    const bg = ctx.createLinearGradient(0, 0, W, H);
+    bg.addColorStop(0, '#0f172a');
+    bg.addColorStop(0.5, '#131d38');
+    bg.addColorStop(1, '#090e1a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
 
-    // Corner pixel stars / medals
-    const corners = [[24, 24], [W - 40, 24], [24, H - 40], [W - 40, H - 40]];
-    corners.forEach(([cx, cy]) => {
-      px(ctx, cx + 6, cy, 4, 16, '#fbbf24');
-      px(ctx, cx, cy + 6, 16, 4, '#fbbf24');
-      px(ctx, cx + 4, cy + 4, 8, 8, '#fef08a');
+    // Soft ambient radial glow
+    const glow = ctx.createRadialGradient(W / 2, 120, 20, W / 2, 140, 320);
+    glow.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // 2. Elegant Double Gold & Cyan Rounded Frame
+    fillRound(ctx, 12, 12, W - 24, H - 24, 14, null, '#f59e0b', 2.5);
+    fillRound(ctx, 20, 20, W - 40, H - 40, 10, null, 'rgba(56, 189, 248, 0.55)', 1.5);
+
+    // Corner gold accents
+    [[26, 26], [W - 26, 26], [26, H - 26], [W - 26, H - 26]].forEach(([cx, cy]) => {
+      ctx.beginPath();
+      ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+      ctx.fillStyle = '#fbbf24';
+      ctx.fill();
     });
 
-    // 3. Header banner
-    box(ctx, 90, 28, W - 180, 44, '#1e1b38', '#4deeea');
+    // 3. Header Banner
+    const hdrG = ctx.createLinearGradient(110, 30, W - 110, 74);
+    hdrG.addColorStop(0, 'rgba(14, 165, 233, 0.18)');
+    hdrG.addColorStop(1, 'rgba(124, 58, 237, 0.18)');
+    fillRound(ctx, 90, 28, W - 180, 46, 10, hdrG, 'rgba(56, 189, 248, 0.5)', 1.2);
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#4deeea';
-    ctx.font = 'bold 17px "Silkscreen", monospace';
-    ctx.fillText('PIXEL PC BUILDER ACADEMY', W / 2, 49);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '800 18px "Inter", sans-serif';
+    ctx.fillText('PC BUILDER ACADEMY', W / 2, 49);
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 13px "Chakra Petch", sans-serif';
-    ctx.fillText('ใบรับรองผลการเรียนรู้และการฝึกปฏิบัติการประกอบคอมพิวเตอร์ (CERTIFICATE OF MASTERY)', W / 2, 66);
+    ctx.fillText('ใบรับรองผลการเรียนรู้และการฝึกปฏิบัติการประกอบคอมพิวเตอร์ (CERTIFICATE OF MASTERY)', W / 2, 67);
 
-    // 4. Student Info Row
-    ctx.fillStyle = '#a8a1c7';
+    // 4. Student Info
+    ctx.fillStyle = '#94a3b8';
     ctx.font = '14px "Chakra Petch", sans-serif';
     ctx.fillText('ขอมอบเกียรติบัตรฉบับนี้ให้แก่', W / 2, 96);
 
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 24px "Chakra Petch", sans-serif';
-    ctx.fillText(data.studentName || 'นักเรียน / ผู้เรียน (ยังไม่ระบุชื่อ)', W / 2, 125);
+    ctx.font = 'bold 25px "Chakra Petch", sans-serif';
+    ctx.fillText(data.studentName || 'นักเรียน / ผู้เรียน (ยังไม่ระบุชื่อ)', W / 2, 126);
 
     ctx.fillStyle = '#38bdf8';
-    ctx.font = 'bold 14px "Chakra Petch", sans-serif';
+    ctx.font = 'bold 13.5px "Chakra Petch", sans-serif';
     const idText = data.studentId ? `รหัสนักเรียน: ${data.studentId}` : 'รหัสนักเรียน: -';
     const roomText = data.studentRoom ? `ชั้น/ห้อง: ${data.studentRoom}` : 'ชั้น/ห้อง: -';
     const diffText = `ระดับความยาก: ${data.difficultyLabel || 'NORMAL'}`;
     ctx.fillText(`${idText}   •   ${roomText}   •   ${diffText}`, W / 2, 150);
 
-    // Divider line
-    px(ctx, 56, 164, W - 112, 2, '#433c63');
+    // Divider
+    ctx.fillStyle = 'rgba(148, 163, 184, 0.25)';
+    ctx.fillRect(56, 164, W - 112, 1.2);
 
-    // 5. Left Pixel PC Badge + Right Overall Mastery Grade
+    // 5. Left HD PC Icon + Right Grade Seal
     const offPc = document.createElement('canvas');
-    offPc.width = 72;
-    offPc.height = 72;
+    offPc.width = 144;
+    offPc.height = 144;
     drawIconSprite(offPc, 'pc');
     ctx.drawImage(offPc, 46, 178, 72, 72);
 
-    // Grade Seal on right
-    box(ctx, W - 134, 176, 86, 80, '#1e1b38', '#fbbf24', '#fde68a', '#b45309');
-    ctx.fillStyle = '#a8a1c7';
+    const sealG = ctx.createLinearGradient(W - 134, 176, W - 48, 256);
+    sealG.addColorStop(0, 'rgba(245, 158, 11, 0.2)');
+    sealG.addColorStop(1, 'rgba(15, 23, 42, 0.9)');
+    fillRound(ctx, W - 134, 176, 86, 80, 12, sealG, '#fbbf24', 1.8);
+    ctx.fillStyle = '#cbd5e1';
     ctx.font = 'bold 11px "Chakra Petch", sans-serif';
-    ctx.fillText('เกรดรวม', W - 91, 195);
+    ctx.fillText('เกรดรวม', W - 91, 194);
     ctx.fillStyle = '#fbbf24';
-    ctx.font = 'bold 34px "Silkscreen", monospace';
+    ctx.font = '800 36px "Inter", sans-serif';
     ctx.fillText(data.overallGrade || 'B', W - 91, 232);
     ctx.fillStyle = '#4ade80';
     ctx.font = 'bold 12px "Chakra Petch", sans-serif';
     ctx.fillText(`Mastery ${data.mastery}%`, W - 91, 249);
 
-    // Center summary text
+    // Summary lines
     ctx.textAlign = 'left';
-    ctx.fillStyle = '#e2e8f0';
+    ctx.fillStyle = '#f1f5f9';
     ctx.font = 'bold 14px "Chakra Petch", sans-serif';
     ctx.fillText('ผลการประเมินรายโหมดการเรียนรู้ (5 MODES SUMMARY)', 136, 192);
-    ctx.fillStyle = '#a8a1c7';
+    ctx.fillStyle = '#94a3b8';
     ctx.font = '13px "Chakra Petch", sans-serif';
     ctx.fillText(`• โหมด 1 ฝึกสอน 12 ขั้นตอน: ${data.tutorialText}`, 136, 214);
     ctx.fillText(`• โหมด 2 ทดสอบจับเวลา: ${data.challengeText}`, 136, 234);
     ctx.fillText(`• โหมด 3 ภารกิจจัดสเปก: ${data.missionsText}   |   โหมด 4 ศูนย์ซ่อม: ${data.repairsText}`, 136, 254);
 
-    // 6. Five Metric Pixel Boxes
+    // 6. Five Metric Cards
     const metrics = [
       { label: 'โหมดฝึกสอน', val: data.tutorialShort, col: '#4ade80' },
       { label: 'จับเวลาดีที่สุด', val: data.bestTimeText, col: '#38bdf8' },
@@ -897,10 +1338,10 @@ window.PixelArt = (function () {
 
     metrics.forEach((m, idx) => {
       const bx = startX + idx * (boxW + gap);
-      box(ctx, bx, 272, boxW, 56, '#1a1730', '#433c63');
-      px(ctx, bx + 2, 274, boxW - 4, 3, m.col);
+      fillRound(ctx, bx, 272, boxW, 56, 8, 'rgba(30, 41, 59, 0.75)', 'rgba(148, 163, 184, 0.25)', 1);
+      fillRound(ctx, bx + 12, 273, boxW - 24, 3, 1.5, m.col);
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#a8a1c7';
+      ctx.fillStyle = '#94a3b8';
       ctx.font = '11px "Chakra Petch", sans-serif';
       ctx.fillText(m.label, bx + boxW / 2, 293);
       ctx.fillStyle = m.col;
@@ -910,11 +1351,20 @@ window.PixelArt = (function () {
 
     // 7. Footer: Verification Code + Instructor Sign-off
     const offProf = document.createElement('canvas');
-    offProf.width = 48;
-    offProf.height = 48;
+    offProf.width = 128;
+    offProf.height = 128;
     drawMentor(offProf, 'celebrate', 0);
-    box(ctx, W - 216, 344, 52, 52, '#0f0d1a', '#fbbf24');
-    ctx.drawImage(offProf, W - 214, 346, 48, 48);
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(W - 190, 370, 26, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(offProf, W - 216, 344, 52, 52);
+    ctx.restore();
+    ctx.beginPath();
+    ctx.arc(W - 190, 370, 26, 0, Math.PI * 2);
+    ctx.strokeStyle = '#fbbf24';
+    ctx.lineWidth = 2;
+    ctx.stroke();
 
     ctx.textAlign = 'left';
     ctx.fillStyle = '#94a3b8';
@@ -927,10 +1377,12 @@ window.PixelArt = (function () {
     ctx.fillStyle = '#fbbf24';
     ctx.font = 'bold 13px "Chakra Petch", sans-serif';
     ctx.fillText('Prof.Watcharapong', W - 154, 366);
-    ctx.fillStyle = '#a8a1c7';
+    ctx.fillStyle = '#94a3b8';
     ctx.font = '12px "Chakra Petch", sans-serif';
     ctx.fillText('หัวหน้าห้องปฏิบัติการ', W - 154, 384);
     ctx.fillText('Pixel PC Academy', W - 154, 400);
+
+    ctx.restore();
   }
 
   return {

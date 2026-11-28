@@ -99,7 +99,7 @@ window.Workbench = (function () {
         fan: false,
         gpu: false
       },
-      pasteAmount: 0, // 0..100 (44..68 is ideal)
+      pasteAmount: 0, // 0..100
       pasteConfirmed: false,
       psuSwitch: false,
       glassClosed: false,
@@ -376,7 +376,7 @@ window.Workbench = (function () {
 
       div.draggable = !item.installed;
       div.innerHTML = `
-        <canvas class="pixel-canvas part-thumb" width="36" height="36"></canvas>
+        <canvas class="hd-canvas part-thumb" width="72" height="72"></canvas>
         <div class="part-meta">
           <h4>${item.name}</h4>
           <small>${item.sub}</small>
