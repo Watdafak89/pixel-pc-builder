@@ -117,14 +117,15 @@ window.App = (function () {
 
   function navigate(dest) {
     Workbench.stopTimer();
-    if (dest === 'home') {
+    if (dest === 'home' || dest === 'lessons') {
       setActiveNav('home');
       showView('view-home');
       renderHomeStats();
-    } else if (dest === 'lessons') {
-      setActiveNav('lessons');
-      showView('view-lessons');
       LMS.renderLessonsHub();
+    } else if (dest === 'simulator') {
+      setActiveNav('simulator');
+      showView('view-simulator');
+      renderHomeStats();
     } else if (dest === 'worksheets') {
       setActiveNav('worksheets');
       showView('view-worksheets');
@@ -418,6 +419,17 @@ window.App = (function () {
     document.getElementById('stat-repairs').textContent = `${progress.repairsCleared.length}/${PCData.TROUBLESHOOT_CASES.length}`;
     document.getElementById('stat-quiz').textContent = `${progress.quizBest}/${PCData.QUIZ.length}`;
 
+    const chQuizEl = document.getElementById('stat-chapters-quiz');
+    if (chQuizEl && window.CurriculumData) {
+      const chDone = CurriculumData.CHAPTERS.filter((ch) => progress.chapterQuizzes && progress.chapterQuizzes[ch.id]).length;
+      chQuizEl.textContent = `${chDone}/${CurriculumData.CHAPTERS.length}`;
+    }
+    const wsStatEl = document.getElementById('stat-worksheets');
+    if (wsStatEl && window.CurriculumData) {
+      const wsDone = CurriculumData.WORKSHEETS.filter((w) => progress.worksheets && progress.worksheets[w.id]).length;
+      wsStatEl.textContent = `${wsDone}/${CurriculumData.WORKSHEETS.length}`;
+    }
+
     const stdLabel = document.getElementById('home-student-label');
     if (stdLabel) {
       if (sess.role === 'student') {
@@ -502,7 +514,7 @@ window.App = (function () {
       closePortal();
       toast(`✅ ยินดีต้อนรับ ${res.session.studentName} (${res.session.studentId})! ระบบจะบันทึกคะแนนลงฐานข้อมูลอัตโนมัติ`, 'success');
       refreshAllViews();
-      navigate('lessons');
+      navigate('home');
     });
 
     document.getElementById('btn-do-demo-enter').addEventListener('click', () => {
@@ -607,7 +619,8 @@ window.App = (function () {
     const heroCanvas = document.getElementById('hero-pc-canvas');
     function heroLoop() {
       heroTick++;
-      if (document.getElementById('view-home').classList.contains('active')) {
+      const simView = document.getElementById('view-simulator');
+      if (heroCanvas && simView && simView.classList.contains('active')) {
         PixelArt.drawHeroPC(heroCanvas, heroTick);
       }
       requestAnimationFrame(heroLoop);

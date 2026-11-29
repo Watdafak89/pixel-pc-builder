@@ -40,7 +40,10 @@ window.LMS = (function () {
       card.className = 'chapter-card px-box' + (unlocked ? '' : ' locked');
       card.innerHTML = `
         <div class="ch-top">
-          <span class="badge-pill">${ch.code}</span>
+          <div class="ch-top-left">
+            <span class="badge-pill">${ch.code}</span>
+            <span class="ch-topic-count">${ch.slides.length} หัวข้อ</span>
+          </div>
           <span class="ch-lock-tag ${unlocked ? 'open' : 'closed'}">${unlocked ? '🔓 เปิดเรียนแล้ว' : '🔒 ครูยังไม่เปิดบทนี้'}</span>
         </div>
         <div class="ch-head">
@@ -55,8 +58,8 @@ window.LMS = (function () {
           <span>📝 ใบงาน: <strong class="${wsRec ? (wsRec.status === 'graded' ? 'accent-green' : 'accent-cyan') : ''}">${wsRec ? (wsRec.status === 'graded' ? `ตรวจแล้ว (${wsRec.teacherScore}/${ws.maxScore})` : 'ส่งแล้ว') : 'ยังไม่ส่ง'}</strong></span>
         </div>
         <div class="ch-actions">
-          <button class="px-btn px-btn-sm btn-ch-read" ${unlocked ? '' : 'disabled'}>📖 อ่านเนื้อหา</button>
-          <button class="px-btn px-btn-primary px-btn-sm btn-ch-present" ${unlocked ? '' : 'disabled'}>📽️ สอน/สไลด์</button>
+          <button class="px-btn px-btn-primary px-btn-sm btn-ch-read" ${unlocked ? '' : 'disabled'}>📖 อ่านเนื้อหา</button>
+          <button class="px-btn px-btn-sm btn-ch-present" ${unlocked ? '' : 'disabled'}>📽️ สอน/สไลด์</button>
           <button class="px-btn px-btn-sm btn-ch-ws" ${unlocked ? '' : 'disabled'}>📝 ใบงาน</button>
           <button class="px-btn px-btn-gold px-btn-sm btn-ch-quiz" ${unlocked ? '' : 'disabled'}>✅ ควิซ</button>
         </div>

@@ -23,14 +23,14 @@
     </div>
 
     <nav class="top-nav" id="top-nav">
-      <button class="px-btn nav-btn active" data-view="home">🏠 หน้าหลัก</button>
-      <button class="px-btn nav-btn" data-view="lessons">📖 บทเรียน 10 บท</button>
+      <button class="px-btn nav-btn active" data-view="home">🏠 หน้าหลัก (10 บท)</button>
       <button class="px-btn nav-btn" data-view="worksheets">📝 ใบงาน</button>
+      <button class="px-btn nav-btn" data-view="simulator">🎮 ศูนย์ฝึกปฏิบัติ</button>
       <button class="px-btn nav-btn" data-view="tutorial">🔧 1. ฝึกสอน</button>
       <button class="px-btn nav-btn" data-view="challenge">⏱️ 2. ทดสอบ</button>
       <button class="px-btn nav-btn" data-view="missions">💼 3. จัดสเปก</button>
       <button class="px-btn nav-btn" data-view="troubleshoot">🩺 4. ศูนย์ซ่อม</button>
-      <button class="px-btn nav-btn" data-view="learn">📚 5. สารานุกรม</button>
+      <button class="px-btn nav-btn" data-view="learn">📚 5. คลังความรู้</button>
       <button class="px-btn nav-btn" data-view="admin" id="nav-admin-btn">🛠️ โหมดครู</button>
     </nav>
 
@@ -57,34 +57,30 @@
   <!-- Main App Viewport -->
   <main id="app-main" class="app-main">
 
-    <!-- ==================== VIEW: HOME HUB ==================== -->
+    <!-- ==================== VIEW: HOME HUB (10 CHAPTERS CURRICULUM) ==================== -->
     <section id="view-home" class="view active">
-      <div class="hero-panel px-box">
-        <div class="hero-left">
-          <div class="badge-pill">🎓 EDUCATIONAL PC SIMULATOR • 5 MODES</div>
-          <h1 class="hero-title">เรียนรู้การประกอบคอมพิวเตอร์<br /><span class="accent-cyan">แบบ 2D INTERACTIVE</span></h1>
-          <p class="hero-desc">
-            ฝึกทักษะการประกอบคอมพิวเตอร์ตั้งแต่พื้นฐานจนเชี่ยวชาญ ครบทุกขั้นตอนจริง
-            ทั้งการเลือกสเปกเช็กความเข้ากันได้ ทาซิลิโคน เสียบสายไฟ จัดทิศทางลม Airflow
-            ทดสอบบูตหน้าจอ BIOS วินิจฉัยอาการเสีย และทำแบบทดสอบวัดผล!
+      <!-- Course Hero Banner -->
+      <div class="course-hero px-box">
+        <div class="course-hero-main">
+          <div class="badge-pill">📖 รายวิชาคอมพิวเตอร์และการบำรุงรักษา • 10 บทเรียน</div>
+          <h1 class="course-hero-title">เนื้อหาบทเรียนทั้ง 10 บท <span class="accent-cyan">คอมพิวเตอร์และการบำรุงรักษา</span></h1>
+          <p class="course-hero-desc">
+            เอกสารประกอบการเรียนครบทุกบทตามสารบัญรายวิชา พร้อมโหมดสไลด์นำเสนอสอนหน้าชั้น เฉลยคำถามท้ายหัวข้อ ใบงานปฏิบัติการ และแบบทดสอบก่อนเรียน–หลังเรียน
           </p>
-          <div class="hero-actions">
-            <button class="px-btn px-btn-primary px-btn-lg" data-goto="lessons">📖 เข้าสู่บทเรียน 10 บท & สไลด์สอน</button>
-            <button class="px-btn px-btn-success px-btn-lg" data-goto="worksheets">📝 ทำใบงานปฏิบัติการ (10 ใบงาน)</button>
-            <button class="px-btn px-btn-gold px-btn-lg" data-goto="tutorial">🔧 ทดลองประกอบคอม (12 ขั้นตอน)</button>
-          </div>
         </div>
-        <div class="hero-right">
-          <div class="hero-showcase px-inset">
-            <canvas id="hero-pc-canvas" width="600" height="480" class="hd-canvas hero-canvas"></canvas>
-            <div class="hero-status-bar">
-              <span class="led-dot green"></span> SYSTEM READY • HD 2D HARDWARE LAB
-            </div>
+        <div class="course-hero-actions">
+          <div class="prepost-bar">
+            <button class="px-btn px-btn-primary" id="btn-start-pretest">📋 แบบทดสอบก่อนเรียน (Pre-Test) • <span id="lms-pre-status">ยังไม่ได้ทำ</span></button>
+            <button class="px-btn px-btn-gold" id="btn-start-posttest">🏆 แบบทดสอบหลังเรียน (Post-Test) • <span id="lms-post-status">ยังไม่ได้ทำ</span></button>
+          </div>
+          <div class="quick-lab-links">
+            <button class="px-btn px-btn-sm px-btn-success" data-goto="worksheets">📝 ใบงานปฏิบัติการ (10 ใบงาน)</button>
+            <button class="px-btn px-btn-sm" data-goto="simulator">🎮 ศูนย์ฝึกปฏิบัติ 2D (5 โหมด)</button>
           </div>
         </div>
       </div>
 
-      <!-- Progress Overview Strip -->
+      <!-- Compact Student & Progress Overview Strip -->
       <div class="progress-strip px-box">
         <div class="student-strip">
           <div id="home-student-label" class="student-label">👨‍🎓 ผู้เรียน: <strong>ยังไม่ระบุชื่อ</strong> (กดกรอกข้อมูลเพื่อออกใบรายงานผล)</div>
@@ -98,11 +94,48 @@
           <div id="home-mastery-bar" class="px-progress-fill" style="width: 0%"></div>
         </div>
         <div class="progress-stats" id="home-stats-row">
+          <span>📖 ควิซบทเรียน: <strong id="stat-chapters-quiz">0/10</strong></span>
+          <span>📝 ใบงานที่ส่ง: <strong id="stat-worksheets">0/10</strong></span>
           <span>📘 ฝึกสอน: <strong id="stat-tutorial">ยังไม่จบ</strong></span>
           <span>⏱️ สถิติจับเวลา: <strong id="stat-best-time">--:--</strong></span>
           <span>💼 ภารกิจผ่าน: <strong id="stat-missions">0/8</strong></span>
           <span>🔧 ซ่อมสำเร็จ: <strong id="stat-repairs">0/8</strong></span>
-          <span>📝 คะแนนควิซ: <strong id="stat-quiz">0/20</strong></span>
+          <span>📝 ควิซรวม: <strong id="stat-quiz">0/20</strong></span>
+        </div>
+      </div>
+
+      <!-- 10-Chapter Content Grid (Main Focus) -->
+      <div class="chapters-section-head">
+        <h2>📚 สารบัญบทเรียนทั้ง 10 บท</h2>
+        <span class="chapters-hint">เลือกบทเรียนเพื่ออ่านเนื้อหา เปิดสไลด์สอน ทำใบงาน หรือทำควิซประจำบท</span>
+      </div>
+      <div id="lms-chapters-grid" class="chapters-grid"></div>
+    </section>
+
+    <!-- ==================== VIEW: 2D SIMULATOR LAB HUB (5 MODES & ACHIEVEMENTS) ==================== -->
+    <section id="view-simulator" class="view">
+      <div class="hero-panel px-box">
+        <div class="hero-left">
+          <div class="badge-pill">🎓 EDUCATIONAL PC SIMULATOR • 5 MODES</div>
+          <h1 class="hero-title">ห้องปฏิบัติการประกอบคอมพิวเตอร์<br /><span class="accent-cyan">แบบ 2D INTERACTIVE</span></h1>
+          <p class="hero-desc">
+            ฝึกทักษะการประกอบคอมพิวเตอร์ตั้งแต่พื้นฐานจนเชี่ยวชาญ ครบทุกขั้นตอนจริง
+            ทั้งการเลือกสเปกเช็กความเข้ากันได้ ทาซิลิโคน เสียบสายไฟ จัดทิศทางลม Airflow
+            ทดสอบบูตหน้าจอ BIOS วินิจฉัยอาการเสีย และทำแบบทดสอบวัดผล!
+          </p>
+          <div class="hero-actions">
+            <button class="px-btn px-btn-gold px-btn-lg" data-goto="tutorial">🔧 ทดลองประกอบคอม (12 ขั้นตอน)</button>
+            <button class="px-btn px-btn-primary px-btn-lg" data-goto="home">📖 กลับไปบทเรียนทั้ง 10 บท</button>
+            <button class="px-btn px-btn-success px-btn-lg" data-goto="worksheets">📝 ทำใบงานปฏิบัติการ (10 ใบงาน)</button>
+          </div>
+        </div>
+        <div class="hero-right">
+          <div class="hero-showcase px-inset">
+            <canvas id="hero-pc-canvas" width="600" height="480" class="hd-canvas hero-canvas"></canvas>
+            <div class="hero-status-bar">
+              <span class="led-dot green"></span> SYSTEM READY • HD 2D HARDWARE LAB
+            </div>
+          </div>
         </div>
       </div>
 
@@ -143,9 +176,9 @@
         <article class="mode-card px-box" data-goto="learn">
           <div class="mode-num">MODE 05</div>
           <div class="mode-icon-wrap"><canvas class="hd-canvas mode-sprite" data-sprite="ram" width="96" height="96"></canvas></div>
-          <h3>สารานุกรม & แบบทดสอบ</h3>
+          <h3>คลังความรู้ & แบบทดสอบ</h3>
           <p>คลังความรู้ชิ้นส่วนคอมพิวเตอร์ 10 หมวด พร้อมแบบทดสอบวัดผล 20 ข้อ เฉลยละเอียด และเหรียญตรา</p>
-          <div class="mode-tags"><span>Encyclopedia</span><span>20 Quiz</span><span>12 Badges</span></div>
+          <div class="mode-tags"><span>Knowledge Base</span><span>20 Quiz</span><span>12 Badges</span></div>
         </article>
       </div>
 
@@ -367,12 +400,12 @@
     <section id="view-learn" class="view">
       <div class="section-banner px-box">
         <div>
-          <span class="badge-pill">MODE 05 • ENCYCLOPEDIA & QUIZ</span>
-          <h2>📚 สารานุกรมอุปกรณ์ & แบบทดสอบวัดผล</h2>
+          <span class="badge-pill">MODE 05 • KNOWLEDGE BASE & QUIZ</span>
+          <h2>📚 คลังความรู้อุปกรณ์ & แบบทดสอบวัดผล</h2>
           <p>ทบทวนความรู้ชิ้นส่วนคอมพิวเตอร์ทุกหมวดอย่างละเอียด และทดสอบความเข้าใจ 20 ข้อ</p>
         </div>
         <div class="learn-tabs">
-          <button class="px-btn px-btn-primary learn-tab active" data-ltab="encyclopedia">📖 สารานุกรม (10 หมวด)</button>
+          <button class="px-btn px-btn-primary learn-tab active" data-ltab="encyclopedia">📖 คลังความรู้ (10 หมวด)</button>
           <button class="px-btn learn-tab" data-ltab="quiz">📝 แบบทดสอบวัดผล (20 ข้อ)</button>
         </div>
       </div>
@@ -386,22 +419,6 @@
       <div id="ltab-quiz" class="ltab-content">
         <div class="quiz-container px-box" id="quiz-box"></div>
       </div>
-    </section>
-
-    <!-- ==================== VIEW: 10-CHAPTER LESSONS & PRESENTER HUB ==================== -->
-    <section id="view-lessons" class="view">
-      <div class="section-banner px-box">
-        <div>
-          <span class="badge-pill">📖 TEXTBOOK CURRICULUM • 10 CHAPTERS & CLASSROOM PRESENTER</span>
-          <h2>บทเรียน 10 บท (สไลด์นำเสนอสอนหน้าชั้น + ควิซประจำบท)</h2>
-          <p>เนื้อหาครบตามสารบัญรายวิชา พร้อมโหมดนำเสนอสไลด์เต็มจอ เฉลยคำถามท้ายบท และแบบทดสอบก่อนเรียน-หลังเรียน</p>
-        </div>
-        <div class="prepost-bar">
-          <button class="px-btn px-btn-primary" id="btn-start-pretest">📋 แบบทดสอบก่อนเรียน (Pre-Test) • <span id="lms-pre-status">ยังไม่ได้ทำ</span></button>
-          <button class="px-btn px-btn-gold" id="btn-start-posttest">🏆 แบบทดสอบหลังเรียน (Post-Test) • <span id="lms-post-status">ยังไม่ได้ทำ</span></button>
-        </div>
-      </div>
-      <div id="lms-chapters-grid" class="chapters-grid"></div>
     </section>
 
     <!-- ==================== VIEW: 10 DIGITAL LAB WORKSHEETS ==================== -->
