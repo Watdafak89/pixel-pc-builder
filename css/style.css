@@ -1954,3 +1954,325 @@ body.crt-on .crt-overlay {
   border-radius: 12px;
   border: 2px solid rgba(56, 189, 248, 0.45);
 }
+
+/* =========================================================
+   LIGHT MODE THEME — ACCESSIBLE HIGH-CONTRAST DAYLIGHT PALETTE
+   ========================================================= */
+:root[data-theme="light"] {
+  --bg-deep: #f1f5f9;
+  --bg-main: #e2e8f0;
+  --bg-panel: rgba(255, 255, 255, 0.94);
+  --bg-card: #ffffff;
+  --bg-inset: #f8fafc;
+
+  --border-dark: rgba(15, 23, 42, 0.12);
+  --border-mid: rgba(2, 132, 199, 0.3);
+  --border-light: rgba(15, 23, 42, 0.22);
+
+  --text-main: #0f172a;
+  --text-dim: #475569;
+  --text-muted: #64748b;
+
+  --cyan: #0284c7;
+  --green: #15803d;
+  --gold: #b45309;
+  --orange: #c2410c;
+  --red: #be123c;
+  --violet: #6d28d9;
+  --blue: #0369a1;
+}
+
+:root[data-theme="light"],
+:root[data-theme="light"] body {
+  background-color: var(--bg-deep);
+  background-image:
+    radial-gradient(ellipse 80% 50% at 15% -10%, rgba(14, 165, 233, 0.14), transparent 60%),
+    radial-gradient(ellipse 60% 45% at 85% 5%, rgba(99, 102, 241, 0.1), transparent 55%),
+    linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%);
+  color: var(--text-main);
+}
+
+:root[data-theme="light"] .top-bar {
+  background: rgba(255, 255, 255, 0.92);
+  border-bottom: 1px solid rgba(15, 23, 42, 0.1);
+  box-shadow: 0 4px 20px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .logo-icon {
+  background: #e0f2fe;
+  border-color: rgba(2, 132, 199, 0.35);
+  box-shadow: 0 2px 10px rgba(2, 132, 199, 0.15);
+}
+
+:root[data-theme="light"] .brand-title {
+  background: linear-gradient(90deg, #0284c7, #4f46e5);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+:root[data-theme="light"] .px-box {
+  background: var(--bg-panel);
+  border-color: var(--border-dark);
+  box-shadow:
+    0 8px 24px rgba(15, 23, 42, 0.07),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+:root[data-theme="light"] .px-inset {
+  background: var(--bg-inset);
+  border-color: rgba(15, 23, 42, 0.1);
+  box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+:root[data-theme="light"] .px-btn {
+  color: var(--text-main);
+  background: linear-gradient(180deg, #ffffff 0%, #f1f5f9 100%);
+  border-color: #cbd5e1;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+}
+
+:root[data-theme="light"] .px-btn:hover:not(:disabled) {
+  background: linear-gradient(180deg, #f8fafc 0%, #e0f2fe 100%);
+  border-color: #0284c7;
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.16);
+}
+
+:root[data-theme="light"] .px-btn-primary {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  border-color: #0284c7;
+  color: #ffffff;
+}
+:root[data-theme="light"] .px-btn-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #0ea5e9 0%, #0284c7 100%);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .px-btn-success {
+  background: linear-gradient(135deg, #16a34a 0%, #15803d 100%);
+  border-color: #16a34a;
+  color: #ffffff;
+}
+:root[data-theme="light"] .px-btn-success:hover:not(:disabled) {
+  background: linear-gradient(135deg, #22c55e 0%, #16a34a 100%);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .px-btn-gold {
+  background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  border-color: #d97706;
+  color: #ffffff;
+}
+:root[data-theme="light"] .px-btn-gold:hover:not(:disabled) {
+  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 100%);
+  color: #1c1917;
+}
+
+:root[data-theme="light"] .px-btn-danger {
+  background: linear-gradient(135deg, #e11d48 0%, #be123c 100%);
+  border-color: #be123c;
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .nav-btn.active {
+  background: linear-gradient(135deg, #0284c7 0%, #2563eb 100%);
+  border-color: #0284c7;
+  color: #ffffff;
+  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.28);
+}
+
+:root[data-theme="light"] .icon-btn.off {
+  opacity: 0.65;
+  background: #e2e8f0;
+}
+
+:root[data-theme="light"] .px-select,
+:root[data-theme="light"] .px-input {
+  background: #ffffff;
+  color: var(--text-main);
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="light"] .px-select option {
+  background: #ffffff;
+  color: var(--text-main);
+}
+
+:root[data-theme="light"] .badge-pill {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.35);
+  color: #0369a1;
+}
+
+:root[data-theme="light"] .course-hero,
+:root[data-theme="light"] .hero-panel {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98) 0%, rgba(224, 242, 254, 0.72) 100%);
+}
+
+:root[data-theme="light"] .hero-showcase {
+  background: radial-gradient(circle at 50% 45%, #1e293b 0%, #0f172a 100%);
+}
+
+:root[data-theme="light"] .mode-icon-wrap {
+  background: linear-gradient(145deg, #f1f5f9, #e2e8f0);
+  border-color: #cbd5e1;
+}
+
+:root[data-theme="light"] .mode-card:hover,
+:root[data-theme="light"] .chapter-card:not(.locked):hover {
+  background: #ffffff;
+  border-color: rgba(2, 132, 199, 0.55);
+  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.1), 0 0 0 1px rgba(2, 132, 199, 0.15);
+}
+
+:root[data-theme="light"] .mode-tags span {
+  background: rgba(2, 132, 199, 0.1);
+  border-color: rgba(2, 132, 199, 0.25);
+  color: #0369a1;
+}
+
+:root[data-theme="light"] .demo-banner {
+  background: linear-gradient(90deg, #d97706, #b45309);
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .demo-inline-warn {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+:root[data-theme="light"] .info-tip {
+  background: #fef3c7;
+  border-left-color: #d97706;
+  color: #92400e;
+}
+
+:root[data-theme="light"] .check-item.active {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .mission-tab.active {
+  background: linear-gradient(135deg, #e0f2fe, #eff6ff);
+  border-color: #0284c7;
+}
+
+:root[data-theme="light"] .pick-opt:hover {
+  background: #f1f5f9;
+  border-color: #0284c7;
+}
+
+:root[data-theme="light"] .pick-opt.selected {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+:root[data-theme="light"] .compat-row.ok {
+  background: #f0fdf4;
+  color: #166534;
+}
+:root[data-theme="light"] .compat-row.err {
+  background: #fff1f2;
+  color: #9f1239;
+}
+:root[data-theme="light"] .compat-row.warn {
+  background: #fffbeb;
+  color: #92400e;
+}
+
+:root[data-theme="light"] .case-clue {
+  background: #fff1f2;
+  color: #9f1239;
+}
+
+:root[data-theme="light"] .quiz-q {
+  color: var(--text-main);
+}
+:root[data-theme="light"] .quiz-opt.correct,
+:root[data-theme="light"] .quiz-opt.wrong {
+  color: #ffffff;
+}
+
+:root[data-theme="light"] .modal-backdrop {
+  background: rgba(15, 23, 42, 0.55);
+}
+
+:root[data-theme="light"] .toast {
+  background: rgba(255, 255, 255, 0.98);
+  color: var(--text-main);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.16);
+}
+
+:root[data-theme="light"] .presenter-window {
+  background: #ffffff;
+}
+:root[data-theme="light"] .pres-sprite {
+  background: radial-gradient(circle, #e0f2fe 0%, #f1f5f9 100%);
+  border-color: rgba(2, 132, 199, 0.35);
+}
+:root[data-theme="light"] .pres-callout {
+  background: #fef3c7;
+  border-left-color: #d97706;
+  color: #92400e;
+}
+:root[data-theme="light"] .pres-q-text {
+  color: var(--text-main);
+}
+
+:root[data-theme="light"] .admin-table th {
+  background: #e2e8f0;
+  color: #0369a1;
+}
+
+:root[data-theme="light"] .reader-section,
+:root[data-theme="light"] .reader-figure,
+:root[data-theme="light"] .ws-guide-card {
+  background: #f8fafc;
+  border-color: rgba(15, 23, 42, 0.12);
+}
+
+:root[data-theme="light"] .reader-callout {
+  background: #e0f2fe;
+  border-left-color: #0284c7;
+  color: #0c4a6e;
+}
+
+:root[data-theme="light"] .reader-qa {
+  background: #fefce8;
+  border-color: rgba(202, 138, 4, 0.35);
+  color: #0f172a;
+}
+
+:root[data-theme="light"] .reader-gloss-tag {
+  background: #eef2ff;
+  border-color: rgba(79, 70, 229, 0.25);
+  color: #3730a3;
+}
+
+:root[data-theme="light"] .reader-ref-link {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: var(--text-main);
+}
+:root[data-theme="light"] .reader-ref-link:hover {
+  background: #e0f2fe;
+  border-color: #0284c7;
+}
+
+:root[data-theme="light"] .ws-rubric-bar {
+  background: #f0fdf4;
+  border-color: rgba(22, 163, 74, 0.3);
+  color: #166534;
+}
+
+:root[data-theme="light"] .cert-preview-wrap {
+  background: #e2e8f0;
+}
+
+:root[data-theme="light"] ::-webkit-scrollbar-track {
+  background: #e2e8f0;
+}
+:root[data-theme="light"] ::-webkit-scrollbar-thumb {
+  background: #94a3b8;
+}
+

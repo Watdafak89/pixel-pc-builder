@@ -8,6 +8,14 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=Inter:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/style.css" />
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('pc_academy_theme');
+        if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body>
   <div id="crt-overlay" class="crt-overlay" aria-hidden="true"></div>
@@ -42,6 +50,7 @@
         <option value="hard">🔴 ยาก</option>
       </select>
       <button class="px-btn px-btn-gold icon-btn" id="btn-open-report" title="ข้อมูลผู้เรียน & ส่งออกคะแนนครู">🎓 ส่งคะแนนครู</button>
+      <button class="px-btn icon-btn" id="btn-theme" title="สลับโหมดมืด / โหมดสว่าง">🌙 โหมดมืด</button>
       <button class="px-btn icon-btn" id="btn-sfx" title="เปิด/ปิดเสียงเอฟเฟกต์">🔊 SFX</button>
       <button class="px-btn icon-btn" id="btn-bgm" title="เปิด/ปิดเพลงประกอบ">🎵 BGM</button>
       <button class="px-btn icon-btn" id="btn-crt" title="เปิด/ปิดเอฟเฟกต์จอสแกนไลน์">✨ Effect</button>
@@ -736,3 +745,4 @@
   <script defer src="js/app.js"></script>
 </body>
 </html>
+

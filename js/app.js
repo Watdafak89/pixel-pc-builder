@@ -561,7 +561,31 @@ window.App = (function () {
     document.getElementById('btn-export-copy').addEventListener('click', copyScoreSummary);
     document.getElementById('btn-export-print').addEventListener('click', printReport);
 
-    // Top Audio & Effect controls
+    // Top Theme, Audio & Effect controls
+    const THEME_KEY = 'pc_academy_theme';
+    const btnTheme = document.getElementById('btn-theme');
+    function applyTheme(theme, silent) {
+      const next = theme === 'light' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      if (btnTheme) {
+        btnTheme.textContent = next === 'light' ? '☀️ โหมดสว่าง' : '🌙 โหมดมืด';
+        btnTheme.title = next === 'light' ? 'สลับเป็นโหมดมืด' : 'สลับเป็นโหมดสว่าง';
+      }
+      if (!silent) {
+        toast(next === 'light' ? '☀️ เปลี่ยนเป็นโหมดสว่างแล้ว' : '🌙 เปลี่ยนเป็นโหมดมืดแล้ว', 'info');
+      }
+    }
+    const savedTheme = (() => { try { return localStorage.getItem(THEME_KEY); } catch (e) { return null; } })();
+    applyTheme(savedTheme || 'dark', true);
+    if (btnTheme) {
+      btnTheme.addEventListener('click', () => {
+        PixelSound.click();
+        const cur = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+        applyTheme(cur === 'light' ? 'dark' : 'light', false);
+      });
+    }
+
     const btnSfx = document.getElementById('btn-sfx');
     btnSfx.addEventListener('click', () => {
       const on = PixelSound.toggleSfx();
@@ -647,3 +671,4 @@ window.App = (function () {
     unlockBadge
   };
 })();
+
