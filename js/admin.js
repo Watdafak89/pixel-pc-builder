@@ -224,17 +224,28 @@ window.AdminUI = (function () {
     body.innerHTML = `
       <div class="admin-grid-2">
         <div class="px-box admin-card">
-          <h3>🔓 เปิด / ปิด บทเรียนและใบงาน (10 บทเรียน)</h3>
+          <div class="section-header" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+            <h3>🔓 เปิด / ปิด บทเรียน ใบงาน และควิซ (10 หน่วย)</h3>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="px-btn px-btn-xs px-btn-success" id="btn-ws-unlock-all">🔓 เปิดใบงานทั้งหมด</button>
+              <button class="px-btn px-btn-xs px-btn-danger" id="btn-ws-lock-all">🔒 ล็อกใบงานทั้งหมด</button>
+            </div>
+          </div>
           <div class="toggle-list">
             ${CurriculumData.CHAPTERS.map((ch) => {
               const on = settings.unlockedChapters[ch.id] !== false;
+              const ws = CurriculumData.WORKSHEETS.find((w) => w.chapterId === ch.id);
+              const wsOn = !ws || !settings.worksheetEnabled || settings.worksheetEnabled[ws.id] !== false;
               const qOn = settings.quizEnabled[ch.id] !== false;
               return `<div class="toggle-row px-inset">
                 <div><strong>${ch.code}:</strong> ${ch.title}</div>
-                <div style="display:flex;gap:6px;">
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <button class="px-btn px-btn-xs ${on ? 'px-btn-success' : ''} btn-tog-ch" data-chid="${ch.id}" data-on="${on ? 1 : 0}">
                     ${on ? '🔓 บทเรียนเปิด' : '🔒 ล็อกบทเรียน'}
                   </button>
+                  ${ws ? `<button class="px-btn px-btn-xs ${wsOn ? 'px-btn-gold' : ''} btn-tog-ws" data-wsid="${ws.id}" data-on="${wsOn ? 1 : 0}">
+                    ${wsOn ? '📝 ใบงานเปิด' : '🔒 ล็อกใบงาน'}
+                  </button>` : ''}
                   <button class="px-btn px-btn-xs ${qOn ? 'px-btn-primary' : ''} btn-tog-qz" data-qkey="${ch.id}" data-on="${qOn ? 1 : 0}">
                     ${qOn ? '✅ ควิซเปิด' : '⛔ ปิดควิซ'}
                   </button>
@@ -283,6 +294,31 @@ window.AdminUI = (function () {
         render();
       });
     });
+    body.querySelectorAll('.btn-tog-ws').forEach((b) => {
+      b.addEventListener('click', () => {
+        AcademyDB.adminToggleWorksheet(b.dataset.wsid, b.dataset.on !== '1');
+        PixelSound.click();
+        render();
+      });
+    });
+    const btnWsAllOpen = document.getElementById('btn-ws-unlock-all');
+    if (btnWsAllOpen) {
+      btnWsAllOpen.addEventListener('click', () => {
+        CurriculumData.WORKSHEETS.forEach((w) => AcademyDB.adminToggleWorksheet(w.id, true));
+        PixelSound.install();
+        App.toast('🔓 เปิดใบงานครบทั้ง 10 หน่วยแล้ว', 'success');
+        render();
+      });
+    }
+    const btnWsAllLock = document.getElementById('btn-ws-lock-all');
+    if (btnWsAllLock) {
+      btnWsAllLock.addEventListener('click', () => {
+        CurriculumData.WORKSHEETS.forEach((w) => AcademyDB.adminToggleWorksheet(w.id, false));
+        PixelSound.click();
+        App.toast('🔒 ล็อกใบงานทั้ง 10 หน่วยแล้ว', 'gold');
+        render();
+      });
+    }
     body.querySelectorAll('.btn-tog-qz').forEach((b) => {
       b.addEventListener('click', () => {
         AcademyDB.adminToggleQuiz(b.dataset.qkey, b.dataset.on !== '1');

@@ -34,6 +34,8 @@ window.LMS = (function () {
       const unlocked = isAdmin || (settings.unlockedChapters && settings.unlockedChapters[ch.id] !== false);
       const quizRec = prog.chapterQuizzes && prog.chapterQuizzes[ch.id];
       const ws = CurriculumData.WORKSHEETS.find((w) => w.chapterId === ch.id);
+      const wsEnabled = isAdmin || !ws || !settings.worksheetEnabled || settings.worksheetEnabled[ws.id] !== false;
+      const wsUnlocked = unlocked && wsEnabled;
       const wsRec = ws && prog.worksheets && prog.worksheets[ws.id];
 
       const card = document.createElement('article');
@@ -55,12 +57,12 @@ window.LMS = (function () {
         </div>
         <div class="ch-status-row">
           <span>✅ ควิซบท: <strong class="${quizRec && quizRec.score >= ch.passScore ? 'accent-green' : 'accent-gold'}">${quizRec ? `${quizRec.score}/${quizRec.total}` : 'ยังไม่ทำ'}</strong></span>
-          <span>📝 ใบงาน: <strong class="${wsRec ? (wsRec.status === 'graded' ? 'accent-green' : 'accent-cyan') : ''}">${wsRec ? (wsRec.status === 'graded' ? `ตรวจแล้ว (${wsRec.teacherScore}/${ws.maxScore})` : 'ส่งแล้ว') : 'ยังไม่ส่ง'}</strong></span>
+          <span>📝 ใบงาน: <strong class="${!wsEnabled ? 'accent-red' : wsRec ? (wsRec.status === 'graded' ? 'accent-green' : 'accent-cyan') : ''}">${!wsEnabled ? '🔒 ครูล็อกไว้' : wsRec ? (wsRec.status === 'graded' ? `ตรวจแล้ว (${wsRec.teacherScore}/${ws.maxScore})` : 'ส่งแล้ว') : 'ยังไม่ส่ง'}</strong></span>
         </div>
         <div class="ch-actions">
           <button class="px-btn px-btn-primary px-btn-sm btn-ch-read" ${unlocked ? '' : 'disabled'}>📖 อ่านเนื้อหา</button>
           <button class="px-btn px-btn-sm btn-ch-present" ${unlocked ? '' : 'disabled'}>📽️ สอน/สไลด์</button>
-          <button class="px-btn px-btn-sm btn-ch-ws" ${unlocked ? '' : 'disabled'}>📝 ใบงาน</button>
+          <button class="px-btn px-btn-sm btn-ch-ws" ${wsUnlocked ? '' : 'disabled'}>${wsEnabled ? '📝 ใบงาน' : '🔒 ใบงานล็อก'}</button>
           <button class="px-btn px-btn-gold px-btn-sm btn-ch-quiz" ${unlocked ? '' : 'disabled'}>✅ ควิซ</button>
         </div>
       `;
@@ -158,6 +160,16 @@ window.LMS = (function () {
 
     body.innerHTML = figureHtml + sectionsHtml + summaryHtml + refsHtml;
     body.scrollTop = 0;
+
+    const btnRWs = document.getElementById('btn-reader-ws');
+    if (btnRWs) {
+      const settings = AcademyDB.getSettings();
+      const ws = CurriculumData.WORKSHEETS.find((w) => w.chapterId === ch.id);
+      const wsLocked = !AcademyDB.isAdmin() && ws && settings.worksheetEnabled && settings.worksheetEnabled[ws.id] === false;
+      btnRWs.disabled = !!wsLocked;
+      btnRWs.textContent = wsLocked ? '🔒 ใบงานบทนี้ถูกล็อก' : '📝 ทำใบงานบทนี้';
+    }
+
     document.getElementById('lesson-reader-modal').classList.remove('hidden');
   }
 
@@ -371,9 +383,15 @@ window.LMS = (function () {
 
     grid.innerHTML = '';
     CurriculumData.WORKSHEETS.forEach((ws) => {
-      const unlocked = isAdmin || (settings.unlockedChapters && settings.unlockedChapters[ws.chapterId] !== false);
+      const chUnlocked = isAdmin || !settings.unlockedChapters || settings.unlockedChapters[ws.chapterId] !== false;
+      const wsEnabled = isAdmin || !settings.worksheetEnabled || settings.worksheetEnabled[ws.id] !== false;
+      const unlocked = chUnlocked && wsEnabled;
       const sub = prog.worksheets && prog.worksheets[ws.id];
-      const statusBadge = !sub
+      const statusBadge = !wsEnabled
+        ? '<span class="accent-red">🔒 ครูล็อกใบงานนี้ไว้</span>'
+        : !chUnlocked
+        ? '<span class="accent-red">🔒 บทเรียนยังไม่เปิด</span>'
+        : !sub
         ? '<span class="accent-gold">📝 ยังไม่ได้ส่ง</span>'
         : sub.status === 'graded'
         ? `<span class="accent-green">✅ ตรวจแล้ว (${sub.teacherScore}/${ws.maxScore})</span>`
@@ -382,7 +400,7 @@ window.LMS = (function () {
         : '<span class="accent-cyan">⏳ ส่งแล้ว (รอครูตรวจ)</span>';
 
       const card = document.createElement('article');
-      card.className = 'case-card px-box' + (sub && sub.status === 'graded' ? ' solved' : '');
+      card.className = 'case-card px-box' + (sub && sub.status === 'graded' ? ' solved' : '') + (unlocked ? '' : ' locked');
       card.innerHTML = `
         <div class="case-card-top">
           <span class="badge-pill">${ws.num} • เต็ม ${ws.maxScore} คะแนน</span>
@@ -392,7 +410,7 @@ window.LMS = (function () {
         <p class="case-clue">🎯 จุดประสงค์: ${ws.objective}</p>
         ${sub && sub.comment ? `<div class="info-tip">💬 ความเห็นครู: ${sub.comment}</div>` : ''}
         <button class="px-btn ${sub ? '' : 'px-btn-primary'} full-width" ${unlocked ? '' : 'disabled'}>
-          ${unlocked ? (sub ? '📄 เปิดดู / แก้ไขใบงาน' : '✍️ เริ่มทำใบงาน ➔') : '🔒 บทเรียนนี้ยังไม่เปิด'}
+          ${unlocked ? (sub ? '📄 เปิดดู / แก้ไขใบงาน' : '✍️ เริ่มทำใบงาน ➔') : (!wsEnabled ? '🔒 ครูยังไม่เปิดใบงานหน่วยนี้' : '🔒 บทเรียนนี้ยังไม่เปิด')}
         </button>
       `;
       card.querySelector('button').addEventListener('click', () => {
@@ -406,6 +424,16 @@ window.LMS = (function () {
   function openWorksheet(wsId) {
     const ws = CurriculumData.WORKSHEETS.find((w) => w.id === wsId);
     if (!ws) return;
+    const settings = AcademyDB.getSettings();
+    if (!AcademyDB.isAdmin()) {
+      const chLocked = settings.unlockedChapters && settings.unlockedChapters[ws.chapterId] === false;
+      const wsLocked = settings.worksheetEnabled && settings.worksheetEnabled[ws.id] === false;
+      if (chLocked || wsLocked) {
+        PixelSound.error();
+        App.toast(wsLocked ? '🔒 ครูผู้สอนล็อกใบงานหน่วยนี้ไว้ชั่วคราว' : '🔒 บทเรียนนี้ยังไม่เปิดให้ใช้งาน', 'error');
+        return;
+      }
+    }
     activeWorksheetId = wsId;
     const prog = AcademyDB.getActiveProgress();
     const sub = prog.worksheets && prog.worksheets[wsId];

@@ -51,6 +51,7 @@ window.AcademyDB = (function () {
       ],
       settings: {
         unlockedChapters: { ch1: true, ch2: true, ch3: true, ch4: true, ch5: true, ch6: true, ch7: true, ch8: true, ch9: true, ch10: true },
+        worksheetEnabled: { ws1: true, ws2: true, ws3: true, ws4: true, ws5: true, ws6: true, ws7: true, ws8: true, ws9: true, ws10: true },
         quizEnabled: { pre: true, ch1: true, ch2: true, ch3: true, ch4: true, ch5: true, ch6: true, ch7: true, ch8: true, ch9: true, ch10: true, post: true },
         allowSelfRegister: true
       },
@@ -84,8 +85,13 @@ window.AcademyDB = (function () {
       if (raw) {
         const parsed = JSON.parse(raw);
         const seed = createSeedDB();
+        const parsedSettings = parsed.settings || {};
         const merged = Object.assign({}, seed, parsed, {
-          settings: Object.assign({}, seed.settings, parsed.settings || {})
+          settings: Object.assign({}, seed.settings, parsedSettings, {
+            unlockedChapters: Object.assign({}, seed.settings.unlockedChapters, parsedSettings.unlockedChapters || {}),
+            worksheetEnabled: Object.assign({}, seed.settings.worksheetEnabled, parsedSettings.worksheetEnabled || {}),
+            quizEnabled: Object.assign({}, seed.settings.quizEnabled, parsedSettings.quizEnabled || {})
+          })
         });
         if (!merged.adminPin || merged.adminPin === '1234') {
           merged.adminPin = 'Watzero1234';
@@ -428,6 +434,12 @@ window.AcademyDB = (function () {
     saveLocalDB();
   }
 
+  function adminToggleWorksheet(wsId, enabled) {
+    if (!db.settings.worksheetEnabled) db.settings.worksheetEnabled = {};
+    db.settings.worksheetEnabled[wsId] = !!enabled;
+    saveLocalDB();
+  }
+
   function adminToggleQuiz(qKey, enabled) {
     db.settings.quizEnabled[qKey] = !!enabled;
     saveLocalDB();
@@ -505,6 +517,7 @@ window.AcademyDB = (function () {
     adminAddClassroom,
     adminUpdateSettings,
     adminToggleChapter,
+    adminToggleWorksheet,
     adminToggleQuiz,
     adminSetAdminPin,
     adminGradeWorksheet,

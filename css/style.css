@@ -956,6 +956,7 @@ body.crt-on .crt-overlay {
   gap: 10px;
 }
 .case-card.solved { border-color: rgba(74, 222, 128, 0.55); }
+.case-card.locked { opacity: 0.55; }
 .case-card-top { display: flex; justify-content: space-between; align-items: center; }
 .case-symptom {
   background: rgba(159, 18, 57, 0.16);
