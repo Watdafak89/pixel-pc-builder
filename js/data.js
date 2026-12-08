@@ -642,7 +642,7 @@ window.PCData = (function () {
     }
   ];
 
-  // Mode 3: 5 Budget & Compatibility Missions
+  // Mode 3: 8 Budget & Compatibility Missions
   const MISSIONS = [
     {
       id: 'm1',
@@ -742,7 +742,7 @@ window.PCData = (function () {
     }
   ];
 
-  // Mode 4: 8 Troubleshooting Lab Cases
+  // Mode 4: 10 Troubleshooting & Vocational Repair Lab Cases
   const TROUBLESHOOT_CASES = [
     {
       id: 't1',
@@ -824,8 +824,31 @@ window.PCData = (function () {
       clue: 'เช็กไล่ทีละสเต็ป: สวิตช์ PSU ➔ แรม (Beep สั้น 3) ➔ สายไฟเลี้ยงการ์ดจอ 8-Pin PCIe (Beep ยาว 1 สั้น 2)',
       faults: { psuSwitch: false, ramMissing: true, cableGpu: false },
       explanation: 'การซ่อมคอมพิวเตอร์จริงมักเจอปัญหาซ้อนกันหลายจุด การไล่เช็กตามลำดับ Power ➔ CPU ➔ RAM ➔ GPU ➔ Storage ช่วยปิดงานได้อย่างเป็นระบบ!'
+    },
+    {
+      id: 't9',
+      num: 'CASE 09',
+      title: 'รีเซ็ต CMOS & เปลี่ยนชุดน้ำ AIO แล้วบูตวน (CPU_LED + Overheat)',
+      difficulty: 'ท้าทาย',
+      symptom: 'หลังลูกค้าเปลี่ยนถ่าน CMOS CR2032 และติดตั้งชุดน้ำปิด AIO ใหม่ เครื่องเกิดอาการบูตวน BIOS Boot Loop ไฟ CPU_LED แดง และแจ้ง CPU Fan / Overheat Error!',
+      clue: 'ตรวจเช็กสายไฟเลี้ยงซีพียู 8-Pin EPS, ซิลิโคนระบายความร้อนบน CPU และสายพัดลม 4-Pin CPU_FAN',
+      customBuild: { mb: 'mb_b650', cpu: 'cpu_r7_7800x3d', cooler: 'cool_aio', ram: 'ram_32_d5', ssd: 'ssd_1tb', gpu: 'gpu_rx7800xt', psu: 'psu_750' },
+      faults: { cableCpu: false, cableFan: false, noPaste: true },
+      explanation: 'หลังถอดซ่อมบำรุงหรือเคลียร์ CMOS ช่างต้องตรวจเช็กสาย 8-Pin EPS CPU, การทาซิลิโคนใหม่ และสายหัวต่อ CPU_FAN/AIO_PUMP ทุกครั้งเพื่อป้องกัน BIOS Boot Loop และความร้อนสูง'
+    },
+    {
+      id: 't10',
+      num: 'CASE 10',
+      title: 'Workstation แรมหลวมผิดสล็อต + ไม่พบ M.2 NVMe ใน Boot Priority',
+      difficulty: 'ยากพิเศษ',
+      symptom: 'ลูกค้ายกเครื่อง Workstation DDR5 มาซ่อมหลังขนย้าย เครื่องส่งเสียง Beep สั้น 3 ครั้ง และเมื่อแก้แรมแล้วหน้า BIOS ยังขึ้น "No Bootable Device Found" ไม่พบไดรฟ์ M.2 NVMe!',
+      clue: 'ติดตั้งแรม DDR5 Dual Channel (A2/B2) ให้แน่นจนดังคลิก ➔ ติดตั้ง M.2 NVMe SSD ลงสล็อตหลักให้เรียบร้อย',
+      customBuild: { mb: 'mb_z790', cpu: 'cpu_i7', cooler: 'cool_dual_tower', ram: 'ram_64_d5', ssd: 'ssd_2tb', gpu: 'gpu_4070s', psu: 'psu_850' },
+      faults: { ramMissing: true, ssdMissing: true },
+      explanation: 'แรงสั่นสะเทือนจากการขนย้ายมักทำให้แผงแรมหลวม/หลุดจากโหมด Dual Channel และการ์ด M.2 NVMe คลายตัวจนหายจากลำดับ Boot Priority ใน BIOS ต้อง Reseat แรมและขันน็อต M.2 ใหม่ให้แน่น'
     }
   ];
+  const REPAIR_CASES = TROUBLESHOOT_CASES;
 
   // Mode 5: Encyclopedia (10 Topics)
   const ENCYCLOPEDIA = [
@@ -1043,7 +1066,7 @@ window.PCData = (function () {
     { id: 'mission_1', icon: '💼', title: 'นักจัดสเปกมือใหม่', desc: 'ผ่านภารกิจจัดสเปกอย่างน้อย 1 ภารกิจ' },
     { id: 'mission_all', icon: '👑', title: 'ปรมาจารย์จัดสเปก', desc: 'พิชิตภารกิจจัดสเปกครบทั้ง 8 โจทย์' },
     { id: 'repair_1', icon: '🔧', title: 'ช่างซ่อมรุ่นเยาว์', desc: 'ซ่อมคอมพิวเตอร์ในศูนย์ซ่อมสำเร็จ 1 เคส' },
-    { id: 'repair_all', icon: '🩺', title: 'หมอคอมมือทอง', desc: 'วินิจฉัยและซ่อมสำเร็จครบทั้ง 8 เคส' },
+    { id: 'repair_all', icon: '🩺', title: 'หมอคอมมือทอง', desc: 'วินิจฉัยและซ่อมสำเร็จครบทั้ง 10 เคส' },
     { id: 'quiz_pass', icon: '📝', title: 'รอบรู้ฮาร์ดแวร์', desc: 'ทำแบบทดสอบได้คะแนน 15/20 ขึ้นไป' },
     { id: 'quiz_perfect', icon: '🌟', title: 'อัจฉริยะ 20/20', desc: 'ทำแบบทดสอบได้เต็ม 20 คะแนน!' },
     { id: 'bios_boot', icon: '🖥️', title: 'POST Beep แรก!', desc: 'ทดสอบเปิดเครื่องบูตเข้า BIOS สำเร็จ' },
@@ -1058,6 +1081,7 @@ window.PCData = (function () {
     STEPS,
     MISSIONS,
     TROUBLESHOOT_CASES,
+    REPAIR_CASES,
     ENCYCLOPEDIA,
     QUIZ,
     ACHIEVEMENTS,

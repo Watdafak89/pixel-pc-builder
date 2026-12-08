@@ -12,6 +12,11 @@ window.LMS = (function () {
   let qScore = 0;
   let qAnswered = false;
   let activeWorksheetId = null;
+  let presFontScale = 100;
+  let presDrawEnabled = false;
+  let presIsDrawing = false;
+  let presLastPt = null;
+  let lastRenderedSlideKey = '';
 
   // ==================== LESSONS & PRESENTER HUB ====================
   function renderLessonsHub() {
@@ -197,17 +202,145 @@ window.LMS = (function () {
     ];
   }
 
+  function applyPresenterFontScale() {
+    const win = document.getElementById('presenter-window');
+    if (win) win.style.setProperty('--pres-scale', String(presFontScale / 100));
+    const decBtn = document.getElementById('btn-pres-font-dec');
+    const incBtn = document.getElementById('btn-pres-font-inc');
+    if (decBtn) decBtn.disabled = presFontScale <= 85;
+    if (incBtn) incBtn.disabled = presFontScale >= 145;
+  }
+
+  function resizeDrawCanvas(preserve = false) {
+    const canvas = document.getElementById('pres-draw-canvas');
+    const stage = document.getElementById('pres-stage') || (canvas ? canvas.parentElement : null);
+    if (!canvas || !stage) return;
+    const w = Math.max(1, stage.clientWidth);
+    const h = Math.max(1, stage.clientHeight);
+    if (canvas.width === w && canvas.height === h) return;
+    let snapshot = null;
+    if (preserve && canvas.width > 0 && canvas.height > 0) {
+      snapshot = document.createElement('canvas');
+      snapshot.width = canvas.width;
+      snapshot.height = canvas.height;
+      snapshot.getContext('2d').drawImage(canvas, 0, 0);
+    }
+    canvas.width = w;
+    canvas.height = h;
+    if (snapshot) {
+      canvas.getContext('2d').drawImage(snapshot, 0, 0, w, h);
+    }
+  }
+
+  function clearDrawCanvas() {
+    const canvas = document.getElementById('pres-draw-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+  }
+
+  function setDrawMode(enabled) {
+    presDrawEnabled = !!enabled;
+    presIsDrawing = false;
+    presLastPt = null;
+    const btn = document.getElementById('btn-pres-draw');
+    const canvas = document.getElementById('pres-draw-canvas');
+    if (btn) {
+      btn.classList.toggle('active', presDrawEnabled);
+      btn.classList.toggle('px-btn-gold', presDrawEnabled);
+    }
+    if (canvas) {
+      canvas.classList.toggle('drawing-active', presDrawEnabled);
+      if (presDrawEnabled) resizeDrawCanvas(true);
+    }
+  }
+
+  function initPresenterDrawing() {
+    const canvas = document.getElementById('pres-draw-canvas');
+    if (!canvas) return;
+
+    function getPt(e) {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: (e.clientX - rect.left) * (canvas.width / Math.max(1, rect.width)),
+        y: (e.clientY - rect.top) * (canvas.height / Math.max(1, rect.height))
+      };
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!presDrawEnabled) return;
+      e.preventDefault();
+      resizeDrawCanvas(true);
+      if (canvas.setPointerCapture) {
+        try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      presIsDrawing = true;
+      presLastPt = getPt(e);
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.fillStyle = 'rgba(244, 63, 94, 0.72)';
+      ctx.beginPath();
+      ctx.arc(presLastPt.x, presLastPt.y, 3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      if (!presDrawEnabled || !presIsDrawing || !presLastPt) return;
+      e.preventDefault();
+      const pt = getPt(e);
+      const ctx = canvas.getContext('2d');
+      ctx.save();
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(244, 63, 94, 0.72)';
+      ctx.shadowColor = 'rgba(251, 191, 36, 0.65)';
+      ctx.shadowBlur = 4;
+      ctx.beginPath();
+      ctx.moveTo(presLastPt.x, presLastPt.y);
+      ctx.lineTo(pt.x, pt.y);
+      ctx.stroke();
+      ctx.restore();
+      presLastPt = pt;
+    });
+
+    const stopDraw = () => {
+      presIsDrawing = false;
+      presLastPt = null;
+    };
+    canvas.addEventListener('pointerup', stopDraw);
+    canvas.addEventListener('pointercancel', stopDraw);
+    canvas.addEventListener('pointerleave', stopDraw);
+
+    window.addEventListener('resize', () => {
+      const modal = document.getElementById('presenter-modal');
+      if (modal && !modal.classList.contains('hidden')) {
+        resizeDrawCanvas(true);
+      }
+    });
+  }
+
   function openPresenter(chapterId) {
     const ch = CurriculumData.CHAPTERS.find((c) => c.id === chapterId);
     if (!ch) return;
     activeChapter = ch;
     slideIdx = 0;
     answerRevealed = false;
+    lastRenderedSlideKey = '';
+    setDrawMode(false);
+    applyPresenterFontScale();
     document.getElementById('presenter-modal').classList.remove('hidden');
     renderSlide();
+    requestAnimationFrame(() => {
+      resizeDrawCanvas(false);
+      clearDrawCanvas();
+    });
   }
 
   function closePresenter() {
+    setDrawMode(false);
+    clearDrawCanvas();
     if (document.fullscreenElement) {
       document.exitFullscreen().catch(() => {});
     }
@@ -256,6 +389,35 @@ window.LMS = (function () {
     document.getElementById('btn-pres-prev').disabled = slideIdx === 0;
     document.getElementById('btn-pres-next').disabled = slideIdx === total - 1;
     document.getElementById('btn-pres-demo').textContent = '🔧 ' + (activeChapter.demoLabel || 'สาธิตปฏิบัติการจริง');
+
+    // Auto-clear highlighter ink when switching slides
+    const slideKey = `${activeChapter.id}:${slideIdx}`;
+    if (lastRenderedSlideKey !== slideKey) {
+      lastRenderedSlideKey = slideKey;
+      resizeDrawCanvas(false);
+      clearDrawCanvas();
+    }
+
+    // Render clickable slide jump pills
+    const jumpBar = document.getElementById('pres-jump-bar');
+    if (jumpBar) {
+      jumpBar.innerHTML = '';
+      slides.forEach((sl, idx) => {
+        const pill = document.createElement('button');
+        pill.type = 'button';
+        pill.className = 'pres-jump-pill' + (idx === slideIdx ? ' active' : '');
+        pill.textContent = String(idx + 1);
+        pill.title = sl.title || `สไลด์ ${idx + 1}`;
+        pill.addEventListener('click', () => {
+          if (idx === slideIdx) return;
+          PixelSound.click();
+          slideIdx = idx;
+          answerRevealed = false;
+          renderSlide();
+        });
+        jumpBar.appendChild(pill);
+      });
+    }
   }
 
   // ==================== CHAPTER QUIZ / PRE-TEST / POST-TEST ====================
@@ -503,8 +665,8 @@ window.LMS = (function () {
     const ws = CurriculumData.WORKSHEETS.find((w) => w.id === activeWorksheetId);
     if (!ws) return;
     const answers = {};
-    let autoScore = 0;
-    let autoMax = 0;
+    let selectCount = 0;
+    let correctCount = 0;
     let filledCount = 0;
 
     document.querySelectorAll('#ws-fields-container [data-fid]').forEach((el) => {
@@ -514,8 +676,8 @@ window.LMS = (function () {
       const fieldDef = ws.fields.find((f) => f.id === fid);
       if (val && val !== 'เลือกคำตอบ...') filledCount++;
       if (fieldDef && fieldDef.correct) {
-        autoMax += 5;
-        if (val === fieldDef.correct) autoScore += 5;
+        selectCount++;
+        if (val === fieldDef.correct) correctCount++;
       }
     });
 
@@ -524,6 +686,9 @@ window.LMS = (function () {
       App.toast('กรุณากรอกคำตอบในใบงานก่อนกดส่ง!', 'error');
       return;
     }
+
+    const autoMax = selectCount > 0 ? 10 : 0;
+    const autoScore = selectCount > 0 ? Math.round((correctCount / selectCount) * 10) : 0;
 
     AcademyDB.submitWorksheet(ws.id, answers, autoScore, autoMax);
     PixelSound.install();
@@ -545,6 +710,32 @@ window.LMS = (function () {
     if (btnPost) btnPost.addEventListener('click', () => { PixelSound.click(); openChapterQuiz('post', 'แบบทดสอบหลังเรียน (Post-Test 20 ข้อ)'); });
 
     // Presenter controls
+    initPresenterDrawing();
+    applyPresenterFontScale();
+
+    const btnFontDec = document.getElementById('btn-pres-font-dec');
+    if (btnFontDec) btnFontDec.addEventListener('click', () => {
+      PixelSound.click();
+      presFontScale = Math.max(85, presFontScale - 10);
+      applyPresenterFontScale();
+    });
+    const btnFontInc = document.getElementById('btn-pres-font-inc');
+    if (btnFontInc) btnFontInc.addEventListener('click', () => {
+      PixelSound.click();
+      presFontScale = Math.min(145, presFontScale + 10);
+      applyPresenterFontScale();
+    });
+    const btnDraw = document.getElementById('btn-pres-draw');
+    if (btnDraw) btnDraw.addEventListener('click', () => {
+      PixelSound.click();
+      setDrawMode(!presDrawEnabled);
+    });
+    const btnClearDraw = document.getElementById('btn-pres-clear-draw');
+    if (btnClearDraw) btnClearDraw.addEventListener('click', () => {
+      PixelSound.click();
+      clearDrawCanvas();
+    });
+
     document.getElementById('btn-pres-close').addEventListener('click', () => { PixelSound.click(); closePresenter(); });
     document.getElementById('btn-pres-prev').addEventListener('click', () => {
       if (slideIdx > 0) { PixelSound.click(); slideIdx--; answerRevealed = false; renderSlide(); }
@@ -633,6 +824,120 @@ window.LMS = (function () {
       window.print();
       setTimeout(() => document.body.classList.remove('printing-ws'), 400);
     });
+
+    // Virtual Interactive Labs toolbar
+    const btnLabBios = document.getElementById('btn-lab-bios');
+    if (btnLabBios) btnLabBios.addEventListener('click', () => {
+      PixelSound.click();
+      if (window.VirtualLabs && typeof VirtualLabs.openBiosLab === 'function') {
+        VirtualLabs.openBiosLab();
+      } else {
+        App.toast('ไม่พบโมดูล Lab จำลอง UEFI BIOS', 'error');
+      }
+    });
+    const btnLabPart = document.getElementById('btn-lab-partition');
+    if (btnLabPart) btnLabPart.addEventListener('click', () => {
+      PixelSound.click();
+      if (window.VirtualLabs && typeof VirtualLabs.openPartitionLab === 'function') {
+        VirtualLabs.openPartitionLab();
+      } else {
+        App.toast('ไม่พบโมดูล Lab แบ่งพาร์ติชัน Disk Management', 'error');
+      }
+    });
+    const btnLabStress = document.getElementById('btn-lab-stress');
+    if (btnLabStress) btnLabStress.addEventListener('click', () => {
+      PixelSound.click();
+      if (window.VirtualLabs && typeof VirtualLabs.openStressLab === 'function') {
+        VirtualLabs.openStressLab();
+      } else {
+        App.toast('ไม่พบโมดูล Lab ทดสอบ Stress Test', 'error');
+      }
+    });
+
+    // Classroom Leaderboard modal
+    const btnOpenLb = document.getElementById('btn-open-leaderboard');
+    if (btnOpenLb) btnOpenLb.addEventListener('click', () => {
+      PixelSound.click();
+      openLeaderboardModal();
+    });
+    const btnCloseLb = document.getElementById('btn-lb-close');
+    if (btnCloseLb) btnCloseLb.addEventListener('click', () => {
+      PixelSound.click();
+      closeLeaderboardModal();
+    });
+    window.addEventListener('academy-db-sync', () => {
+      const lbModal = document.getElementById('leaderboard-modal');
+      if (lbModal && !lbModal.classList.contains('hidden')) {
+        renderLeaderboardModal();
+      }
+    });
+  }
+
+  function renderLeaderboardModal() {
+    const body = document.getElementById('leaderboard-body');
+    if (!body) return;
+    const rows = (window.AcademyDB && typeof AcademyDB.getLeaderboard === 'function')
+      ? AcademyDB.getLeaderboard(15)
+      : [];
+    const sess = window.AcademyDB && typeof AcademyDB.getSession === 'function' ? AcademyDB.getSession() : {};
+
+    if (!rows || !rows.length) {
+      body.innerHTML = `
+        <div class="lb-empty px-inset">
+          <p>📊 ยังไม่มีข้อมูลอันดับคะแนนนักศึกษาในระบบ</p>
+          <small>ให้นักศึกษาเข้าสู่ระบบด้วยรหัสนักศึกษา ทำควิซ ใบงาน หรือ Lab เสมือนจริง เพื่อสะสมคะแนนขึ้นตารางอันดับ</small>
+        </div>
+      `;
+      return;
+    }
+
+    const medals = ['🥇', '🥈', '🥉'];
+    body.innerHTML = `
+      <div class="admin-table-wrap">
+        <table class="admin-table lb-table">
+          <thead>
+            <tr>
+              <th>อันดับ</th>
+              <th>นักศึกษา</th>
+              <th>ห้องเรียน</th>
+              <th>ควิซเฉลี่ย</th>
+              <th>ใบงาน</th>
+              <th>Lab</th>
+              <th>คะแนนรวม</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r, i) => {
+              const rank = r.rank || (i + 1);
+              const badge = rank <= 3 ? medals[rank - 1] : `#${rank}`;
+              const isMe = sess && sess.role === 'student' && sess.studentId === r.studentId;
+              return `
+                <tr class="${isMe ? 'lb-row-me' : ''}">
+                  <td><span class="lb-rank-badge ${rank <= 3 ? 'top' : ''}">${badge}</span></td>
+                  <td><strong>${r.fullName || r.studentName || '-'}</strong><br/><small style="color:var(--text-dim);">${r.studentId || ''}</small></td>
+                  <td>${r.classroomName || '-'}</td>
+                  <td class="accent-cyan">${r.quizAvgPct ?? 0}%</td>
+                  <td>${r.wsCount ?? 0}</td>
+                  <td>${r.labCount ?? 0}</td>
+                  <td><strong class="accent-gold">${r.totalScore ?? 0}</strong></td>
+                </tr>
+              `;
+            }).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
+
+  function openLeaderboardModal() {
+    renderLeaderboardModal();
+    const modal = document.getElementById('leaderboard-modal');
+    if (modal) modal.classList.remove('hidden');
+  }
+
+  function closeLeaderboardModal() {
+    const modal = document.getElementById('leaderboard-modal');
+    if (modal) modal.classList.add('hidden');
   }
 
   return {

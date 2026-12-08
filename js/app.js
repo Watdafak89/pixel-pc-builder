@@ -469,15 +469,36 @@ window.App = (function () {
       PixelArt.drawIconSprite(c, c.dataset.sprite);
     });
 
+    // Mobile navigation drawer toggle
+    const mobileNavBtn = document.getElementById('btn-mobile-nav');
+    const topNav = document.getElementById('top-nav');
+    function closeMobileNav() {
+      if (topNav) topNav.classList.remove('nav-open');
+      if (mobileNavBtn) {
+        mobileNavBtn.setAttribute('aria-expanded', 'false');
+        mobileNavBtn.textContent = '☰ เมนู';
+      }
+    }
+    if (mobileNavBtn && topNav) {
+      mobileNavBtn.addEventListener('click', () => {
+        PixelSound.click();
+        const isOpen = topNav.classList.toggle('nav-open');
+        mobileNavBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+        mobileNavBtn.textContent = isOpen ? '✖ ปิดเมนู' : '☰ เมนู';
+      });
+    }
+
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         PixelSound.click();
+        closeMobileNav();
         navigate(btn.dataset.view);
       });
     });
 
     document.getElementById('btn-home-logo').addEventListener('click', () => {
       PixelSound.click();
+      closeMobileNav();
       navigate('home');
     });
 

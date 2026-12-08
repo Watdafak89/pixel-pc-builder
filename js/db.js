@@ -21,9 +21,14 @@ window.AcademyDB = (function () {
   // Ephemeral demo-only progress (wiped on reload / exit, NEVER saved to DB)
   let demoProgress = createBlankProgress();
 
-  // Optional Firebase Firestore instance
+  // Optional Firebase Firestore instance & real-time listener state
   let firestore = null;
   let cloudConnected = false;
+  let cloudSource = 'local'; // 'config_file' | 'local_storage' | 'local'
+  let activeProjectId = null;
+  let lastSyncAt = null;
+  let unsubStudents = null;
+  let unsubConfig = null;
 
   function createBlankProgress() {
     return {
@@ -111,6 +116,46 @@ window.AcademyDB = (function () {
   }
 
   // ==================== OPTIONAL FIREBASE CLOUD SYNC ====================
+  function persistLocalCacheIfAllowed() {
+    if (session.role === 'demo') return; // Hard guard: NEVER write in Demo mode
+    try {
+      localStorage.setItem(DB_KEY, JSON.stringify(db));
+    } catch (e) {}
+  }
+
+  function dispatchSyncEvent(reason = 'sync') {
+    try {
+      window.dispatchEvent(new CustomEvent('academy-db-sync', {
+        detail: {
+          connected: cloudConnected,
+          source: cloudSource,
+          projectId: activeProjectId,
+          lastSyncAt,
+          reason
+        }
+      }));
+    } catch (e) {}
+  }
+
+  function detachCloudListeners() {
+    if (typeof unsubStudents === 'function') {
+      try { unsubStudents(); } catch (e) {}
+      unsubStudents = null;
+    }
+    if (typeof unsubConfig === 'function') {
+      try { unsubConfig(); } catch (e) {}
+      unsubConfig = null;
+    }
+  }
+
+  function getFileFirebaseConfig() {
+    const cfg = window.ACADEMY_FIREBASE_CONFIG;
+    if (cfg && typeof cfg === 'object' && cfg.apiKey && cfg.projectId) {
+      return cfg;
+    }
+    return null;
+  }
+
   function getSavedFirebaseConfig() {
     try {
       const raw = localStorage.getItem(FB_CFG_KEY);
@@ -118,22 +163,114 @@ window.AcademyDB = (function () {
     } catch (e) { return null; }
   }
 
+  function getActiveFirebaseConfig() {
+    return getFileFirebaseConfig() || getSavedFirebaseConfig();
+  }
+
+  function getCloudStatus() {
+    return {
+      connected: cloudConnected,
+      source: cloudSource,
+      projectId: activeProjectId,
+      lastSyncAt,
+      hasFileConfig: !!getFileFirebaseConfig(),
+      hasSavedConfig: !!getSavedFirebaseConfig()
+    };
+  }
+
+  function getOrCreateFirebaseApp(cfg, appNamePrefix = 'academy') {
+    const apps = window.firebase.apps || [];
+    const existing = apps.find((a) =>
+      a && a.options && a.options.projectId === cfg.projectId && a.options.apiKey === cfg.apiKey
+    );
+    if (existing) return existing;
+    if (!apps.length) {
+      return window.firebase.initializeApp(cfg);
+    }
+    const safeName = `${appNamePrefix}_${String(cfg.projectId).replace(/[^a-zA-Z0-9_-]/g, '')}_${Date.now().toString(36)}`;
+    return window.firebase.initializeApp(cfg, safeName);
+  }
+
   function saveFirebaseConfig(cfgObj) {
+    if (session.role === 'demo') {
+      return { ok: false, msg: 'โหมดเดโม่ไม่สามารถบันทึกการตั้งค่า Firebase ได้' };
+    }
     try {
       if (!cfgObj) {
+        detachCloudListeners();
         localStorage.removeItem(FB_CFG_KEY);
         cloudConnected = false;
+        cloudSource = 'local';
+        activeProjectId = null;
         firestore = null;
+        dispatchSyncEvent('disconnect');
         return { ok: true, msg: 'ยกเลิกการเชื่อมต่อ Firebase แล้ว (ใช้ฐานข้อมูลในเครื่อง)' };
       }
       localStorage.setItem(FB_CFG_KEY, JSON.stringify(cfgObj));
-      return connectFirebase(cfgObj);
+      return connectFirebase(cfgObj, 'local_storage');
     } catch (e) {
       return { ok: false, msg: 'รูปแบบ Firebase Config ไม่ถูกต้อง: ' + e.message };
     }
   }
 
-  function connectFirebase(cfg) {
+  function attachCloudListeners() {
+    detachCloudListeners();
+    if (!cloudConnected || !firestore) return;
+
+    try {
+      unsubConfig = firestore.collection('academy_meta').doc('config').onSnapshot(
+        (cfgDoc) => {
+          if (cfgDoc.exists) {
+            const d = cfgDoc.data() || {};
+            if (Array.isArray(d.classrooms)) db.classrooms = d.classrooms;
+            if (d.settings && typeof d.settings === 'object') {
+              db.settings = Object.assign({}, db.settings, d.settings);
+            }
+            if (d.customQuizzes && typeof d.customQuizzes === 'object') {
+              db.customQuizzes = d.customQuizzes;
+            }
+            if (d.adminPin && d.adminPin !== '1234') {
+              db.adminPin = d.adminPin;
+            }
+            lastSyncAt = new Date().toISOString();
+            persistLocalCacheIfAllowed();
+            dispatchSyncEvent('config_snapshot');
+          }
+        },
+        () => {}
+      );
+
+      unsubStudents = firestore.collection('students').onSnapshot(
+        (stuSnap) => {
+          let changed = false;
+          if (typeof stuSnap.docChanges === 'function') {
+            stuSnap.docChanges().forEach((change) => {
+              if (change.type === 'removed') {
+                delete db.students[change.doc.id];
+                changed = true;
+              } else {
+                db.students[change.doc.id] = change.doc.data();
+                changed = true;
+              }
+            });
+          } else {
+            stuSnap.forEach((doc) => {
+              db.students[doc.id] = doc.data();
+              changed = true;
+            });
+          }
+          if (changed || stuSnap.size === 0) {
+            lastSyncAt = new Date().toISOString();
+            persistLocalCacheIfAllowed();
+            dispatchSyncEvent('students_snapshot');
+          }
+        },
+        () => {}
+      );
+    } catch (e) {}
+  }
+
+  function connectFirebase(cfg, source = 'local_storage') {
     if (!cfg || !cfg.apiKey || !cfg.projectId) {
       return { ok: false, msg: 'ต้องระบุ apiKey และ projectId ให้ครบถ้วน' };
     }
@@ -141,17 +278,47 @@ window.AcademyDB = (function () {
       return { ok: false, msg: 'กำลังโหลด Firebase SDK (ต้องเชื่อมต่ออินเทอร์เน็ต) ลองกดเชื่อมต่ออีกครั้ง' };
     }
     try {
-      if (!window.firebase.apps.length) {
-        window.firebase.initializeApp(cfg);
-      }
-      firestore = window.firebase.firestore();
+      detachCloudListeners();
+      const app = getOrCreateFirebaseApp(cfg, 'academy');
+      firestore = app.firestore();
       cloudConnected = true;
-      // Pull cloud snapshot on connect
+      cloudSource = source;
+      activeProjectId = cfg.projectId;
+      // Attach live real-time listeners + initial cloud pull
+      attachCloudListeners();
       pullFromCloud();
       return { ok: true, msg: `เชื่อมต่อ Firebase Firestore (${cfg.projectId}) สำเร็จ!` };
     } catch (e) {
+      detachCloudListeners();
       cloudConnected = false;
+      cloudSource = 'local';
+      activeProjectId = null;
       return { ok: false, msg: 'เชื่อมต่อ Firebase ไม่สำเร็จ: ' + e.message };
+    }
+  }
+
+  async function testFirebaseConfig(cfg) {
+    if (!cfg || !cfg.apiKey || !cfg.projectId) {
+      return { ok: false, msg: 'ข้อมูลไม่ครบ: ต้องมี apiKey และ projectId อย่างน้อย' };
+    }
+    if (typeof window.firebase === 'undefined' || !window.firebase.firestore) {
+      return { ok: false, msg: 'ไม่พบ Firebase SDK (กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต)' };
+    }
+    try {
+      const app = getOrCreateFirebaseApp(cfg, 'academy_test');
+      const testFs = app.firestore();
+      const startMs = Date.now();
+      await testFs.collection('academy_meta').doc('config').get();
+      const latency = Date.now() - startMs;
+      return {
+        ok: true,
+        msg: `ทดสอบเชื่อมต่อโปรเจกต์ "${cfg.projectId}" สำเร็จ! (ตอบสนองใน ${latency} ms)`
+      };
+    } catch (e) {
+      return {
+        ok: false,
+        msg: `เชื่อมต่อไม่สำเร็จ: ${e && e.message ? e.message : String(e)} (ตรวจสอบ API Key หรือ Firestore Rules)`
+      };
     }
   }
 
@@ -172,7 +339,7 @@ window.AcademyDB = (function () {
   }
 
   function syncStudentDocToCloud(studentId) {
-    if (!cloudConnected || !firestore) return;
+    if (!cloudConnected || !firestore || session.role === 'demo') return;
     const stu = db.students[studentId];
     if (stu) {
       firestore.collection('students').doc(studentId).set(stu, { merge: true }).catch(() => {});
@@ -184,17 +351,19 @@ window.AcademyDB = (function () {
     try {
       const cfgDoc = await firestore.collection('academy_meta').doc('config').get();
       if (cfgDoc.exists) {
-        const d = cfgDoc.data();
+        const d = cfgDoc.data() || {};
         if (d.classrooms) db.classrooms = d.classrooms;
         if (d.settings) db.settings = Object.assign({}, db.settings, d.settings);
         if (d.customQuizzes) db.customQuizzes = d.customQuizzes;
-        if (d.adminPin) db.adminPin = d.adminPin;
+        if (d.adminPin && d.adminPin !== '1234') db.adminPin = d.adminPin;
       }
       const stuSnap = await firestore.collection('students').get();
       stuSnap.forEach((doc) => {
         db.students[doc.id] = doc.data();
       });
-      try { localStorage.setItem(DB_KEY, JSON.stringify(db)); } catch (e) {}
+      lastSyncAt = new Date().toISOString();
+      persistLocalCacheIfAllowed();
+      dispatchSyncEvent('pull');
     } catch (e) {}
   }
 
@@ -484,18 +653,90 @@ window.AcademyDB = (function () {
     }
   }
 
-  // Try auto-connecting Firebase if user previously saved a config
+  // ==================== LEADERBOARD ====================
+  function getLeaderboard(limit = 15) {
+    const clsMap = {};
+    (db.classrooms || []).forEach((c) => { clsMap[c.id] = c.name; });
+
+    const ranked = Object.values(db.students || {}).map((s) => {
+      const p = s.progress || {};
+      const cq = p.chapterQuizzes || {};
+      const cqList = Object.values(cq).filter((q) => q && Number(q.total) > 0);
+      const quizAvgPct = cqList.length > 0
+        ? Math.round(cqList.reduce((acc, q) => acc + ((Number(q.score) || 0) / Number(q.total)) * 100, 0) / cqList.length)
+        : 0;
+      const quizPoints = cqList.reduce((acc, q) => acc + (Number(q.score) || 0) * 5, 0);
+
+      const wsList = Object.values(p.worksheets || {});
+      const wsCount = wsList.length;
+      const wsPoints = wsList.reduce((acc, w) => {
+        const sc = (w && w.teacherScore !== null && w.teacherScore !== undefined)
+          ? Number(w.teacherScore)
+          : Number((w && w.autoScore) || 0);
+        return acc + (Number.isFinite(sc) ? sc * 5 : 0);
+      }, 0);
+
+      const missionsCount = Array.isArray(p.missionsCleared) ? p.missionsCleared.length : 0;
+      const repairsCount = Array.isArray(p.repairsCleared) ? p.repairsCleared.length : 0;
+      const historyCount = Array.isArray(p.labHistory) ? p.labHistory.length : 0;
+      const tutorialCount = p.tutorialDone ? 1 : 0;
+      const labCount = missionsCount + repairsCount + historyCount + tutorialCount;
+      const labPoints = (missionsCount * 30) + (repairsCount * 30) + (historyCount * 20) + (tutorialCount * 25)
+        + Math.min(200, Math.round((Number(p.bestScore) || 0) / 10));
+
+      const totalScore = Math.round(quizPoints + wsPoints + labPoints);
+
+      return {
+        studentId: s.studentId,
+        fullName: s.fullName || s.studentId,
+        classroomName: clsMap[s.classroomId] || s.classroomId || '-',
+        totalScore,
+        quizAvgPct,
+        wsCount,
+        labCount
+      };
+    });
+
+    ranked.sort((a, b) =>
+      (b.totalScore - a.totalScore) ||
+      (b.quizAvgPct - a.quizAvgPct) ||
+      (b.wsCount - a.wsCount) ||
+      (b.labCount - a.labCount) ||
+      String(a.studentId).localeCompare(String(b.studentId))
+    );
+
+    const sliced = (typeof limit === 'number' && limit > 0) ? ranked.slice(0, limit) : ranked;
+    return sliced.map((entry, idx) => Object.assign({ rank: idx + 1 }, entry));
+  }
+
+  // Auto-connect Firebase: 1) window.ACADEMY_FIREBASE_CONFIG -> 2) saved localStorage -> 3) Local Classroom DB
   function initCloud() {
+    const fileCfg = getFileFirebaseConfig();
+    if (fileCfg) {
+      connectFirebase(fileCfg, 'config_file');
+      return;
+    }
     const saved = getSavedFirebaseConfig();
-    if (saved) connectFirebase(saved);
+    if (saved) {
+      connectFirebase(saved, 'local_storage');
+      return;
+    }
+    cloudConnected = false;
+    cloudSource = 'local';
+    activeProjectId = null;
   }
 
   return {
     initCloud,
     isCloudConnected: () => cloudConnected,
+    getCloudStatus,
     getSavedFirebaseConfig,
+    getActiveFirebaseConfig,
     saveFirebaseConfig,
+    testFirebaseConfig,
+    detachCloudListeners,
     pullFromCloud,
+    getLeaderboard,
     enterDemoMode,
     loginStudent,
     loginAdmin,

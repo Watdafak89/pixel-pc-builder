@@ -238,10 +238,12 @@ window.Modes = (function () {
   // ==================== MODE 4: TROUBLESHOOTING LAB ====================
   function renderTroubleshootLab() {
     const grid = document.getElementById('troubleshoot-grid');
+    if (!grid) return;
     const prog = App.getProgress();
+    const cases = PCData.REPAIR_CASES || PCData.TROUBLESHOOT_CASES || [];
     grid.innerHTML = '';
 
-    PCData.TROUBLESHOOT_CASES.forEach((tc) => {
+    cases.forEach((tc) => {
       const solved = prog.repairsCleared.includes(tc.id);
       const card = document.createElement('article');
       card.className = 'case-card px-box' + (solved ? ' solved' : '');

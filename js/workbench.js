@@ -374,7 +374,8 @@ window.Workbench = (function () {
         if (isRec) div.classList.add('recommended');
       }
 
-      div.draggable = !item.installed;
+      div.setAttribute('draggable', item.installed ? 'false' : 'true');
+      div.dataset.partId = item.id;
       div.innerHTML = `
         <canvas class="hd-canvas part-thumb" width="72" height="72"></canvas>
         <div class="part-meta">
@@ -400,7 +401,21 @@ window.Workbench = (function () {
         if (item.installed) { e.preventDefault(); return; }
         selectedItem = item.id;
         showInfoCard(item);
-        e.dataTransfer.setData('text/plain', item.id);
+        computeHighlightZones();
+        els.stageSelected.textContent = `🧲 กำลังลาก: ${item.name} — ปล่อยลงตำแหน่งในเคส!`;
+        if (e.dataTransfer) {
+          e.dataTransfer.effectAllowed = 'move';
+          e.dataTransfer.setData('text/plain', item.id);
+        }
+        div.style.opacity = '0.55';
+      });
+
+      div.addEventListener('dragend', () => {
+        div.style.opacity = '';
+        if (els.canvasWrap) {
+          els.canvasWrap.style.boxShadow = '';
+          els.canvasWrap.style.outline = '';
+        }
         syncUI();
       });
 
@@ -666,9 +681,38 @@ window.Workbench = (function () {
     }
   }
 
+  function triggerStageFlash(color, labelText) {
+    if (!els.canvasWrap) return;
+    els.canvasWrap.style.transition = 'box-shadow 0.2s ease';
+    els.canvasWrap.style.boxShadow = `inset 0 0 0 3px ${color}, 0 0 24px ${color}66`;
+    setTimeout(() => {
+      if (els.canvasWrap) els.canvasWrap.style.boxShadow = '';
+    }, 420);
+
+    if (labelText) {
+      let badge = els.canvasWrap.querySelector('.wb-action-flash');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.className = 'wb-action-flash';
+        badge.style.cssText = 'position:absolute;top:14px;left:50%;transform:translateX(-50%);padding:6px 14px;border-radius:999px;font-weight:700;font-size:13px;pointer-events:none;z-index:12;background:rgba(15,23,42,0.92);border:1px solid #4ade80;color:#f8fafc;box-shadow:0 6px 20px rgba(0,0,0,0.45);transition:opacity 0.28s ease, transform 0.28s ease;';
+        els.canvasWrap.appendChild(badge);
+      }
+      badge.style.borderColor = color;
+      badge.textContent = labelText;
+      badge.style.opacity = '1';
+      badge.style.transform = 'translateX(-50%) translateY(0)';
+      clearTimeout(badge._hideTimer);
+      badge._hideTimer = setTimeout(() => {
+        badge.style.opacity = '0';
+        badge.style.transform = 'translateX(-50%) translateY(-8px)';
+      }, 850);
+    }
+  }
+
   function onInstallSuccess(partKey, pxX, pxY, msg) {
     PixelSound.install();
     spawnParticles(pxX, pxY, '#4ade80', 18);
+    triggerStageFlash('#4ade80', '🔩 ติดตั้ง & ยึดน็อตเรียบร้อย!');
     selectedItem = null;
     hintUsedOnStep = false;
     state.poweredOn = false;
@@ -680,6 +724,7 @@ window.Workbench = (function () {
 
   function onCableSuccess(pxX, pxY, msg) {
     spawnParticles(pxX, pxY, '#fbbf24', 14);
+    triggerStageFlash('#fbbf24', '🔌 เสียบสายไฟแน่นคลิก!');
     selectedItem = null;
     hintUsedOnStep = false;
     setMentor('happy', msg);
@@ -774,11 +819,13 @@ window.Workbench = (function () {
       App.unlockBadge('perfect_paste');
       PixelSound.install();
       spawnParticles(116, 62, '#4ade80', 18);
+      triggerStageFlash('#22d3ee', '🧪 ทาซิลิโคนพอดีเป๊ะ!');
       setMentor('happy', 'ยอดเยี่ยม! หยอดซิลิโคนขนาดเม็ดถั่วเขียวพอดีเป๊ะ อุณหภูมิ CPU จะเย็นสุดๆ แน่นอน!');
       App.toast('🧪 ทาซิลิโคนสมบูรณ์แบบ! (เม็ดถั่วเขียวพอดีเป๊ะ)', 'success');
     } else {
       PixelSound.install();
       spawnParticles(116, 62, '#fbbf24', 12);
+      triggerStageFlash('#fbbf24', '🧪 ยืนยันการทาซิลิโคนแล้ว');
       setMentor('warn', state.pasteAmount < diff.pasteMin
         ? 'ทาซิลิโคนน้อยไปนิด อุณหภูมิ CPU อาจสูงกว่าปกติเล็กน้อย แต่ยังใช้งานได้'
         : 'ทาซิลิโคนเยอะไปหน่อยนะ! ของจริงจะล้นขอบซ็อกเก็ตได้');
@@ -1103,17 +1150,32 @@ window.Workbench = (function () {
       if (state) state.hoverZone = null;
     });
 
-    // Drag & Drop onto canvas
+    // Drag & Drop onto canvas / case drop zone
+    els.canvasWrap.addEventListener('dragenter', (e) => {
+      e.preventDefault();
+      if (!state) return;
+      els.canvasWrap.style.outline = '2px dashed #22d3ee';
+      els.canvasWrap.style.boxShadow = 'inset 0 0 24px rgba(34, 211, 238, 0.25)';
+    });
+    els.canvasWrap.addEventListener('dragleave', (e) => {
+      if (e.target === els.canvasWrap) {
+        els.canvasWrap.style.outline = '';
+        els.canvasWrap.style.boxShadow = '';
+      }
+    });
     els.canvas.addEventListener('dragover', (e) => {
       e.preventDefault();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
       if (!state) return;
       const { x, y } = getCanvasCoords(e.clientX, e.clientY);
       state.hoverZone = findHoverZone(x, y);
     });
     els.canvas.addEventListener('drop', (e) => {
       e.preventDefault();
+      els.canvasWrap.style.outline = '';
+      els.canvasWrap.style.boxShadow = '';
       if (!state) return;
-      const itemId = e.dataTransfer.getData('text/plain') || selectedItem;
+      const itemId = (e.dataTransfer && e.dataTransfer.getData('text/plain')) || selectedItem;
       const { x, y } = getCanvasCoords(e.clientX, e.clientY);
       attemptPlace(itemId, x, y);
     });

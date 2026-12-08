@@ -7,6 +7,154 @@ window.AdminUI = (function () {
   let activeAdminTab = 'roster';
   let filterClassId = 'ALL';
   let editQuizKey = 'ch1';
+  let syncListenerBound = false;
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function parseFirebaseConfigInput(rawText) {
+    const text = String(rawText || '').trim();
+    if (!text) throw new Error('กรุณาวางโค้ด firebaseConfig หรือ JSON ก่อน');
+
+    // 1. Try strict JSON directly first
+    try {
+      const direct = JSON.parse(text);
+      if (direct && typeof direct === 'object') return direct;
+    } catch (e) {}
+
+    // 2. Extract first { ... } object literal from JS snippet (e.g. const firebaseConfig = { ... };)
+    const start = text.indexOf('{');
+    const end = text.lastIndexOf('}');
+    if (start === -1 || end === -1 || end <= start) {
+      throw new Error('ไม่พบบล็อกอ็อบเจกต์ { ... } ในข้อความที่วาง');
+    }
+    let body = text.slice(start, end + 1);
+
+    // Strip single-line and multi-line comments outside quotes
+    body = body
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/(^|[^:\\])\/\/[^\r\n]*/g, '$1');
+
+    // Normalize JS object syntax to valid JSON:
+    // - Quote unquoted keys: apiKey: -> "apiKey":
+    // - Convert single-quoted values: 'abc' -> "abc"
+    // - Remove trailing commas before } or ]
+    const normalized = body
+      .replace(/([{,]\s*)([a-zA-Z_$][a-zA-Z0-9_$]*)\s*:/g, '$1"$2":')
+      .replace(/:\s*'((?:\\.|[^'\\])*)'/g, (_, val) => ': "' + val.replace(/\\'/g, "'").replace(/"/g, '\\"') + '"')
+      .replace(/,\s*([}\]])/g, '$1');
+
+    const parsed = JSON.parse(normalized);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      throw new Error('โครงสร้าง config ไม่ใช่อ็อบเจกต์');
+    }
+    return parsed;
+  }
+
+  function formatFirebaseConfigFile(cfg) {
+    const clean = {
+      apiKey: cfg.apiKey || '',
+      authDomain: cfg.authDomain || '',
+      projectId: cfg.projectId || '',
+      storageBucket: cfg.storageBucket || '',
+      messagingSenderId: cfg.messagingSenderId || '',
+      appId: cfg.appId || ''
+    };
+    if (cfg.measurementId) clean.measurementId = cfg.measurementId;
+    return [
+      '/* =========================================================',
+      '   FIREBASE CLOUD FIRESTORE CONFIG (js/firebase-config.js)',
+      '   วางไฟล์นี้เพื่อเปิด Cloud Sync อัตโนมัติให้นักศึกษาทั้งห้อง',
+      '   ========================================================= */',
+      `window.ACADEMY_FIREBASE_CONFIG = ${JSON.stringify(clean, null, 2)};`
+    ].join('\n');
+  }
+
+  function copyTextToClipboard(text) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      return navigator.clipboard.writeText(text).then(() => true).catch(() => fallbackCopy(text));
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function fallbackCopy(text) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      const ok = document.execCommand('copy');
+      ta.remove();
+      return ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  function renderLeaderboard(containerId, limit = 15) {
+    const el = typeof containerId === 'string' ? document.getElementById(containerId) : containerId;
+    if (!el) return;
+    const rows = typeof AcademyDB.getLeaderboard === 'function' ? AcademyDB.getLeaderboard(limit) : [];
+    const status = typeof AcademyDB.getCloudStatus === 'function' ? AcademyDB.getCloudStatus() : { connected: AcademyDB.isCloudConnected() };
+    const syncBadge = status.connected
+      ? '<span class="badge-pill" style="background:rgba(34,197,94,0.18);color:var(--green);">🟢 Live Cloud Sync</span>'
+      : '<span class="badge-pill">🟡 Local Classroom DB</span>';
+
+    if (!rows.length) {
+      el.innerHTML = `
+        <div class="section-header" style="flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <h3>🏆 ตารางอันดับห้องเรียน (Live Leaderboard)</h3>
+          ${syncBadge}
+        </div>
+        <p style="color:var(--text-dim);text-align:center;padding:12px;">ยังไม่มีข้อมูลคะแนนนักศึกษาในระบบ</p>
+      `;
+      return;
+    }
+
+    const medalFor = (rank) => (rank === 1 ? '🥇' : rank === 2 ? '🥈' : rank === 3 ? '🥉' : `#${rank}`);
+
+    el.innerHTML = `
+      <div class="section-header" style="flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <h3>🏆 ตารางอันดับห้องเรียน (Top ${rows.length} — Live Leaderboard)</h3>
+        ${syncBadge}
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th style="width:68px;">อันดับ</th>
+              <th>นักศึกษา</th>
+              <th>ห้องเรียน</th>
+              <th>เฉลี่ยควิซ</th>
+              <th>ใบงาน</th>
+              <th>แล็บ/ภารกิจ</th>
+              <th>คะแนนรวม</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows.map((r) => `
+              <tr>
+                <td><strong>${medalFor(r.rank)}</strong></td>
+                <td><strong>${escapeHtml(r.fullName)}</strong><br/><small style="color:var(--text-dim);">${escapeHtml(r.studentId)}</small></td>
+                <td>${escapeHtml(r.classroomName)}</td>
+                <td><strong class="accent-cyan">${r.quizAvgPct}%</strong></td>
+                <td>${r.wsCount} ใบงาน</td>
+                <td>${r.labCount} รายการ</td>
+                <td><strong class="accent-gold">${r.totalScore.toLocaleString()}</strong></td>
+              </tr>
+            `).join('')}
+          </tbody>
+        </table>
+      </div>
+    `;
+  }
 
   function setTab(tab) {
     activeAdminTab = tab;
@@ -79,6 +227,10 @@ window.AdminUI = (function () {
       </div>
 
       <div class="px-box admin-card" style="margin-top:14px;">
+        <div id="adm-leaderboard-container"></div>
+      </div>
+
+      <div class="px-box admin-card" style="margin-top:14px;">
         <div class="section-header" style="flex-wrap:wrap;gap:10px;">
           <h3>📊 ตารางคะแนนนักศึกษา (${filtered.length} คน)</h3>
           <div style="display:flex;gap:8px;align-items:center;">
@@ -131,6 +283,8 @@ window.AdminUI = (function () {
         </div>
       </div>
     `;
+
+    renderLeaderboard('adm-leaderboard-container');
 
     document.getElementById('btn-adm-add-stu').addEventListener('click', () => {
       const res = AcademyDB.adminAddOrUpdateStudent(
@@ -472,48 +626,151 @@ window.AdminUI = (function () {
     });
   }
 
-  // ==================== TAB 5: CLOUD DATABASE (FIREBASE) ====================
+  // ==================== TAB 5: CLOUD DATABASE (FIREBASE SETUP WIZARD) ====================
   function renderCloudTab(body) {
-    const saved = AcademyDB.getSavedFirebaseConfig();
-    const connected = AcademyDB.isCloudConnected();
+    const activeCfg = typeof AcademyDB.getActiveFirebaseConfig === 'function'
+      ? AcademyDB.getActiveFirebaseConfig()
+      : AcademyDB.getSavedFirebaseConfig();
+    const status = typeof AcademyDB.getCloudStatus === 'function'
+      ? AcademyDB.getCloudStatus()
+      : { connected: AcademyDB.isCloudConnected(), source: 'local', projectId: null, lastSyncAt: null };
+    const connected = status.connected;
+
+    const sourceLabel = status.source === 'config_file'
+      ? 'ไฟล์ js/firebase-config.js (ซิงก์อัตโนมัติทั้งห้องเรียน)'
+      : status.source === 'local_storage'
+        ? 'ค่าที่บันทึกในเครื่องนี้ (Admin Tab 5)'
+        : 'ฐานข้อมูลในเครื่อง (Local Classroom DB)';
+
+    const lastSyncLabel = status.lastSyncAt
+      ? new Date(status.lastSyncAt).toLocaleTimeString('th-TH')
+      : 'ยังไม่มีการซิงก์';
+
     body.innerHTML = `
       <div class="px-box admin-card">
-        <h3>☁️ เชื่อมต่อฐานข้อมูลออนไลน์ (Firebase Cloud Firestore)</h3>
-        <p style="color:var(--text-dim);margin:6px 0 12px;">
-          สถานะปัจจุบัน: <strong class="${connected ? 'accent-green' : 'accent-gold'}">${connected ? '🟢 เชื่อมต่อ Firebase Cloud Firestore แล้ว (ซิงก์ข้ามเครื่องอัตโนมัติ)' : '🟡 ใช้ฐานข้อมูลในเครื่อง (Local Classroom DB)'}</strong>
-        </p>
-        <p style="font-size:13px;color:var(--text-dim);margin-bottom:10px;">
-          หากต้องการให้นักศึกษาทุกคนในห้องปฏิบัติการส่งงานเข้าฐานข้อมูลกลางพร้อมกัน ให้สร้างโปรเจคฟรีที่ <strong>console.firebase.google.com</strong> (เปิด Cloud Firestore) แล้ววางโค้ด JSON ของ <code>firebaseConfig</code> ด้านล่าง:
-        </p>
-        <textarea id="adm-fb-json" class="px-input" rows="7" placeholder='{"apiKey":"...","authDomain":"...","projectId":"...","appId":"..."}'>${saved ? JSON.stringify(saved, null, 2) : ''}</textarea>
-        <div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">
-          <button class="px-btn px-btn-primary" id="btn-fb-connect">☁️ บันทึก & เชื่อมต่อ Firebase</button>
+        <h3>🧙‍♂️ Firebase Setup Wizard — เชื่อมต่อฐานข้อมูลกลาง Cloud Firestore</h3>
+
+        <div class="px-inset" style="padding:12px;margin:10px 0 14px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;">
+          <div>
+            <div>สถานะการเชื่อมต่อ: <strong class="${connected ? 'accent-green' : 'accent-gold'}">${connected ? `🟢 เชื่อมต่อแล้ว (${escapeHtml(status.projectId || 'Cloud Firestore')})` : '🟡 ยังไม่ได้เชื่อมต่อ Cloud (Local Mode)'}</strong></div>
+            <small style="color:var(--text-dim);">แหล่งการตั้งค่า: ${sourceLabel} • ซิงก์ล่าสุด: ${lastSyncLabel}</small>
+          </div>
+          <span class="badge-pill">${connected ? '⚡ Real-time Sync ON' : '💾 Offline Local DB'}</span>
+        </div>
+
+        <div class="px-inset" style="padding:12px;margin-bottom:14px;font-size:13px;line-height:1.6;">
+          <strong style="color:var(--cyan);">ขั้นตอนการตั้งค่า 4 ขั้นตอน (ฟรี Firebase Spark Plan):</strong>
+          <ol style="margin:6px 0 0 18px;color:var(--text-dim);">
+            <li>สร้างโปรเจกต์ที่ <strong>console.firebase.google.com</strong> และเพิ่ม Web App (<code>&lt;/&gt;</code>)</li>
+            <li>เปิด <strong>Build → Firestore Database</strong> และวางกฎความปลอดภัยจากไฟล์ <code>firestore.rules</code></li>
+            <li>คัดลอกโค้ด <code>firebaseConfig</code> (วางได้ทั้งแบบ <strong>JSON</strong> หรือ <strong>JS <code>const firebaseConfig = { ... };</code></strong>)</li>
+            <li>กด <strong>🧪 ทดสอบการเชื่อมต่อ</strong> → <strong>☁️ บันทึก &amp; เชื่อมต่อ</strong> หรือกด <strong>📋 คัดลอกโค้ดสำหรับ js/firebase-config.js</strong> เพื่อเปิดใช้งานทั้งห้องเรียน</li>
+          </ol>
+        </div>
+
+        <label for="adm-fb-json" style="display:block;font-size:13px;margin-bottom:6px;color:var(--cyan);">
+          วางค่า <code>firebaseConfig</code> (รองรับทั้ง Raw JSON และโค้ด JavaScript จาก Firebase Console):
+        </label>
+        <textarea id="adm-fb-json" class="px-input" rows="8" placeholder='const firebaseConfig = {\n  apiKey: "AIzaSy...",\n  authDomain: "your-project.firebaseapp.com",\n  projectId: "your-project",\n  storageBucket: "your-project.firebasestorage.app",\n  messagingSenderId: "123456789012",\n  appId: "1:123456789012:web:abcdef"\n};'>${activeCfg ? JSON.stringify(activeCfg, null, 2) : ''}</textarea>
+
+        <div id="fb-wizard-status" class="px-inset" style="padding:10px 12px;margin-top:10px;font-size:13px;display:none;"></div>
+
+        <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;">
+          <button class="px-btn px-btn-gold" id="btn-fb-test">🧪 ทดสอบการเชื่อมต่อ</button>
+          <button class="px-btn px-btn-primary" id="btn-fb-connect">☁️ บันทึก &amp; เชื่อมต่อ Firebase</button>
+          <button class="px-btn" id="btn-fb-copy-config">📋 คัดลอกโค้ดสำหรับ js/firebase-config.js</button>
           <button class="px-btn px-btn-success" id="btn-fb-pull">🔄 ดึงข้อมูลล่าสุดจาก Cloud</button>
           <button class="px-btn px-btn-danger" id="btn-fb-disconnect">ยกเลิกการเชื่อมต่อ Cloud</button>
         </div>
       </div>
     `;
 
-    document.getElementById('btn-fb-connect').addEventListener('click', () => {
+    const statusBox = document.getElementById('fb-wizard-status');
+    function showWizardStatus(msg, ok) {
+      if (!statusBox) return;
+      statusBox.style.display = 'block';
+      statusBox.style.color = ok ? 'var(--green)' : '#ff7b7b';
+      statusBox.textContent = (ok ? '✅ ' : '❌ ') + msg;
+    }
+
+    document.getElementById('btn-fb-test').addEventListener('click', async () => {
       try {
-        const cfg = JSON.parse(document.getElementById('adm-fb-json').value.trim());
-        const res = AcademyDB.saveFirebaseConfig(cfg);
+        const cfg = parseFirebaseConfigInput(document.getElementById('adm-fb-json').value);
+        showWizardStatus('กำลังทดสอบการเชื่อมต่อไปยัง Firebase Firestore...', true);
+        const res = await AcademyDB.testFirebaseConfig(cfg);
+        showWizardStatus(res.msg, res.ok);
         App.toast(res.msg, res.ok ? 'success' : 'error');
-        render();
       } catch (e) {
-        App.toast('รูปแบบ JSON ไม่ถูกต้อง กรุณาตรวจสอบเครื่องหมายคำพูด', 'error');
+        showWizardStatus('รูปแบบ Config ไม่ถูกต้อง: ' + e.message, false);
+        App.toast('รูปแบบ Config ไม่ถูกต้อง: ' + e.message, 'error');
       }
     });
+
+    document.getElementById('btn-fb-connect').addEventListener('click', () => {
+      try {
+        const cfg = parseFirebaseConfigInput(document.getElementById('adm-fb-json').value);
+        const res = AcademyDB.saveFirebaseConfig(cfg);
+        showWizardStatus(res.msg, res.ok);
+        App.toast(res.msg, res.ok ? 'success' : 'error');
+        if (res.ok) render();
+      } catch (e) {
+        showWizardStatus('รูปแบบ Config ไม่ถูกต้อง: ' + e.message, false);
+        App.toast('รูปแบบ Config ไม่ถูกต้อง กรุณาตรวจสอบอีกครั้ง', 'error');
+      }
+    });
+
+    document.getElementById('btn-fb-copy-config').addEventListener('click', async () => {
+      try {
+        const raw = document.getElementById('adm-fb-json').value.trim();
+        const cfg = raw ? parseFirebaseConfigInput(raw) : activeCfg;
+        if (!cfg || !cfg.apiKey || !cfg.projectId) {
+          throw new Error('กรุณาวางค่า firebaseConfig ที่มี apiKey และ projectId ก่อนคัดลอก');
+        }
+        const code = formatFirebaseConfigFile(cfg);
+        const copied = await copyTextToClipboard(code);
+        if (copied) {
+          showWizardStatus('คัดลอกโค้ดสำหรับ js/firebase-config.js แล้ว! นำไปวางทับในไฟล์ js/firebase-config.js ได้เลย', true);
+          App.toast('📋 คัดลอกโค้ดสำหรับ js/firebase-config.js สำเร็จ!', 'success');
+        } else {
+          showWizardStatus('เบราว์เซอร์ไม่อนุญาตให้คัดลอกอัตโนมัติ กรุณาคัดลอกจากช่องข้อความด้วยตนเอง', false);
+        }
+      } catch (e) {
+        showWizardStatus(e.message, false);
+        App.toast(e.message, 'error');
+      }
+    });
+
     document.getElementById('btn-fb-pull').addEventListener('click', async () => {
       await AcademyDB.pullFromCloud();
       App.toast('🔄 ซิงก์ข้อมูลจาก Cloud เรียบร้อย', 'success');
       render();
     });
+
     document.getElementById('btn-fb-disconnect').addEventListener('click', () => {
       const res = AcademyDB.saveFirebaseConfig(null);
       App.toast(res.msg, 'gold');
       render();
     });
+  }
+
+  function handleLiveSync() {
+    if (!AcademyDB.isAdmin()) return;
+    const adminView = document.getElementById('view-admin');
+    if (!adminView || !adminView.classList.contains('active')) return;
+
+    const body = document.getElementById('admin-body');
+    const activeEl = document.activeElement;
+    const isEditingField = !!(body && activeEl && body.contains(activeEl) &&
+      (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT'));
+
+    if (isEditingField) {
+      // Avoid wiping unsaved form input; still update leaderboard live on Roster tab
+      if (activeAdminTab === 'roster') {
+        renderLeaderboard('adm-leaderboard-container');
+      }
+      return;
+    }
+    render();
   }
 
   function init() {
@@ -523,7 +780,14 @@ window.AdminUI = (function () {
         setTab(btn.dataset.atab);
       });
     });
+
+    if (!syncListenerBound) {
+      window.addEventListener('academy-db-sync', handleLiveSync);
+      syncListenerBound = true;
+    }
   }
 
-  return { init, render, setTab };
+  const api = { init, render, setTab, renderLeaderboard };
+  window.AdminPanel = api;
+  return api;
 })();
